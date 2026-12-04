@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="TOMUGO: Jardín del Éxito. Juega con Ámbar, gana tréboles y desbloquea colorways secretos." />
+  <meta name="theme-color" content="#FBF9F4" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TOMUGO" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>TOMUGO: Jardín del Éxito</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tailwind.css" />
+  <style>
+    :root {
+      --bg-cream: #FBF9F4;
+      --ink: #4A3B32;
+      --sage: #A8D5BA;
+      --sage-soft: #D9EFE1;
+      --pink: #F497A9;
+      --blue: #B7DAF2;
+      --yellow: #FFD15C;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input[type="text"] {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      -webkit-touch-callout: default !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #EBF3E8;
+      background-image: radial-gradient(#CEE3CA 2px, transparent 2px);
+      background-size: 24px 24px;
+      font-family: 'Fredoka', 'Quicksand', sans-serif;
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      max-height: 890px;
+      background-color: var(--bg-cream);
+      border: 3px solid var(--ink);
+      border-radius: 32px;
+      box-shadow: 0 12px 0 rgba(74, 59, 50, 0.14), 0 22px 44px rgba(74, 59, 50, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (max-width: 480px) {
+      .app-shell {
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+    }
+
+    .card-doodle {
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 4px 0 rgba(74, 59, 50, 0.14);
+    }
+
+    .btn-doodle {
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-doodle:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+    .btn-doodle-sm {
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-doodle-sm:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+    .scroll-area { overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    .nav-btn.active {
+      background-color: var(--sage-soft);
+      border-color: var(--ink);
+      transform: translateY(-2px);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .mem-card { perspective: 700px; cursor: pointer; transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mem-card.swapping { transform: scale(0.82) rotate(10deg); }
+    .mem-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mem-card.flipped .mem-card-inner, .mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
+    .mem-face {
+      position: absolute; inset: 0; backface-visibility: hidden;
+      border: 2.5px solid var(--ink); border-radius: 15px;
+      display: flex; align-items: center; justify-content: center; padding: 4px;
+    }
+    .mem-front { background: var(--sage-soft); box-shadow: 0 3px 0 var(--ink); }
+    .mem-back { background: #FFFFFF; transform: rotateY(180deg); box-shadow: 0 3px 0 rgba(74, 59, 50, 0.2); }
+    .mem-card.matched .mem-back { background: #F4FAEE; border-color: #6B9E6D; }
+
+    .keychain-acrylic {
+      background: #FFFFFF;
+      border: 2px solid rgba(74, 59, 50, 0.16);
+      border-radius: 18px;
+      box-shadow: 0 4px 10px rgba(74, 59, 50, 0.08);
+    }
+
+    @keyframes popIn { 0% { transform: scale(0.84); opacity: 0; } 70% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .animate-pop { animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes milestonePop {
+      0% { transform: translate(-50%, -14px) scale(0.6); opacity: 0; }
+      18% { transform: translate(-50%, 0) scale(1.12); opacity: 1; }
+      32% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      82% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -18px) scale(0.9); opacity: 0; }
+    }
+    .milestone-anim { animation: milestonePop 2.0s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes recordStamp { 0% { transform: rotate(-14deg) scale(1.8); opacity: 0; } 70% { transform: rotate(-7deg) scale(0.95); opacity: 1; } 100% { transform: rotate(-7deg) scale(1); opacity: 1; } }
+    .record-stamp { animation: recordStamp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    canvas.game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .checker-bg {
+      background-image: linear-gradient(45deg, #EAE5DA 25%, transparent 25%), linear-gradient(-45deg, #EAE5DA 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #EAE5DA 75%), linear-gradient(-45deg, transparent 75%, #EAE5DA 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- ENCABEZADO FIJO -->
+    <header class="px-4 pt-3 pb-2.5 flex items-center justify-between bg-[#FBF9F4] border-b-2 border-[#E8E2D4] z-20 shrink-0">
+      <div class="flex items-center gap-2">
+        <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
+          <circle cx="14" cy="14" r="8.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="3"/>
+          <circle cx="26" cy="14" r="8.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="3"/>
+          <circle cx="14" cy="26" r="8.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="3"/>
+          <circle cx="26" cy="26" r="8.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="3"/>
+          <circle cx="20" cy="20" r="6" fill="#A8D5BA"/>
+          <circle cx="17.5" cy="19.5" r="1.4" fill="#4A3B32"/>
+          <circle cx="22.5" cy="19.5" r="1.4" fill="#4A3B32"/>
+          <path d="M19 22.2 Q20 23.4 21 22.2" stroke="#4A3B32" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h1 class="text-lg font-bold leading-none tracking-tight text-[#4A3B32]">TOMUGO</h1>
+          <p class="text-[11px] font-bold text-[#8A7566] leading-tight">Jardín del Éxito</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-white border-2 border-[#4A3B32] rounded-full px-2.5 py-1 shadow-[0_2px_0_#4A3B32]">
+          <span class="text-sm">🍀</span>
+          <span id="globalClovers" class="font-bold text-sm text-[#4A3B32]">0</span>
+        </div>
+        <button id="bgmToggleBtn" type="button" class="btn-doodle-sm bg-white w-9 h-9 flex items-center justify-center text-sm" title="Música Lo-Fi">🎵</button>
+        <button id="sfxToggleBtn" type="button" class="btn-doodle-sm bg-[#D9EFE1] w-9 h-9 flex items-center justify-center text-sm" title="Efectos de sonido">🔊</button>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+
+      <!-- PESTAÑA 1: JUGAR -->
+      <section id="tab-play" class="tab-panel flex-1 flex flex-col h-full overflow-hidden">
+        <div id="playHub" class="flex-1 scroll-area p-4 pb-6">
+          <div id="resumeBanner" class="hidden card-doodle p-3.5 mb-3.5 bg-[#FFFDF2] border-[#4A3B32]">
+            <div class="mb-2">
+              <span class="inline-block bg-[#FFD15C] border border-[#4A3B32] rounded-full px-2 py-0.5 text-[10px] font-bold">Partida en curso guardada</span>
+              <p id="resumeInfoText" class="text-xs font-bold text-[#4A3B32] mt-1">Salto al Cielo • 0 pts</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="resumeContinueBtn" type="button" class="btn-doodle-sm bg-[#A8D5BA] py-1.5 text-xs font-bold">Continuar</button>
+              <button id="resumeDiscardBtn" type="button" class="btn-doodle-sm bg-white py-1.5 text-xs font-bold">Descartar</button>
+            </div>
+          </div>
+
+          <div class="card-doodle p-3.5 mb-3.5 bg-[#F4FAEE] flex items-center gap-3">
+            <div id="hubAmbarSvgWrap" class="w-16 h-16 shrink-0 bg-white border-2 border-[#4A3B32] rounded-2xl flex items-center justify-center p-1"></div>
+            <div>
+              <h2 class="font-bold text-base leading-tight">¡A jugar con Ámbar!</h2>
+              <p class="text-xs text-[#7D685A] font-semibold mt-0.5">Domina los 4 juegos y revela los 34 colorways secretos</p>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-1.5 px-1">Dificultad</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-diff="easy" class="diff-btn btn-doodle-sm py-2 px-1 bg-[#D9EFE1] text-center">
+                <span class="block text-xs font-bold">Suave</span>
+                <span class="block text-[10px] font-bold text-[#5A855C]">x1 🍀</span>
+              </button>
+              <button type="button" data-diff="normal" class="diff-btn btn-doodle-sm py-2 px-1 bg-white text-center">
+                <span class="block text-xs font-bold">Normal</span>
+                <span class="block text-[10px] font-bold text-[#8A7566]">x1.5 🍀</span>
+              </button>
+              <button type="button" data-diff="hard" class="diff-btn btn-doodle-sm py-2 px-1 bg-white text-center">
+                <span class="block text-xs font-bold">Reto</span>
+                <span class="block text-[10px] font-bold text-[#C97B2B]">x2.5 🍀</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="card-doodle p-3.5 bg-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#FFF6D6] border-2 border-[#4A3B32] flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 36 36"><rect x="6" y="24" width="24" height="6" rx="3" fill="#C99A6B" stroke="#4A3B32" stroke-width="2.2"/><path d="M18 6 L24 14 H20 V20 H16 V14 H12 Z" fill="#FFD15C" stroke="#4A3B32" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-bold text-sm leading-tight">Salto al Cielo</h3>
+                  <p class="text-[11px] text-[#7D685A] font-semibold">Madera, Vidrio, Nubes, resortes y Modo Dorado x3</p>
+                  <span class="inline-block mt-1 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-sky">0</span></span>
+                </div>
+              </div>
+              <button type="button" data-game="sky" class="launch-game-btn btn-doodle-sm bg-[#FFD15C] px-3.5 py-2 text-xs font-bold shrink-0">Jugar</button>
+            </div>
+
+            <div class="card-doodle p-3.5 bg-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#E3F2FC] border-2 border-[#4A3B32] flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 36 36"><rect x="13" y="18" width="10" height="12" rx="4" fill="#FFF3E6" stroke="#4A3B32" stroke-width="2.4"/><path d="M6 20 A12 12 0 0 1 30 20 Z" fill="#EE9B9B" stroke="#4A3B32" stroke-width="2.4"/><circle cx="14" cy="14" r="2.2" fill="#FFF"/><circle cx="22" cy="12" r="1.8" fill="#FFF"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-bold text-sm leading-tight">Salto del Jardín</h3>
+                  <p class="text-[11px] text-[#7D685A] font-semibold">Swipe ↑ Saltar (x2) • Swipe ↓ Agachar</p>
+                  <span class="inline-block mt-1 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-jump">0</span></span>
+                </div>
+              </div>
+              <button type="button" data-game="jump" class="launch-game-btn btn-doodle-sm bg-[#B7DAF2] px-3.5 py-2 text-xs font-bold shrink-0">Jugar</button>
+            </div>
+
+            <div class="card-doodle p-3.5 bg-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#D9EFE1] border-2 border-[#4A3B32] flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 36 36"><circle cx="13" cy="13" r="6.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.4"/><circle cx="23" cy="13" r="6.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.4"/><circle cx="13" cy="23" r="6.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.4"/><circle cx="23" cy="23" r="6.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.4"/><circle cx="18" cy="18" r="5" fill="#A8D5BA"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-bold text-sm leading-tight">Lluvia de Tréboles</h3>
+                  <p class="text-[11px] text-[#7D685A] font-semibold">Tréboles, Imán y Escudo; esquiva nubes y piedras</p>
+                  <span class="inline-block mt-1 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-rain">0</span></span>
+                </div>
+              </div>
+              <button type="button" data-game="rain" class="launch-game-btn btn-doodle-sm bg-[#A8D5BA] px-3.5 py-2 text-xs font-bold shrink-0">Jugar</button>
+            </div>
+
+            <div class="card-doodle p-3.5 bg-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#FCE8EE] border-2 border-[#4A3B32] flex items-center justify-center shrink-0">
+                  <svg width="28" height="28" viewBox="0 0 36 36"><rect x="6" y="7" width="16" height="22" rx="4" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><rect x="14" y="5" width="16" height="22" rx="4" fill="#FFD15C" stroke="#4A3B32" stroke-width="2.4"/><circle cx="22" cy="16" r="3" fill="#4A3B32"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-bold text-sm leading-tight">Memoria Pastel</h3>
+                  <p class="text-[11px] text-[#7D685A] font-semibold">12 cartas SVG doodle, vista previa 1.6s y brisa</p>
+                  <span class="inline-block mt-1 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-memory">0</span></span>
+                </div>
+              </div>
+              <button type="button" data-game="memory" class="launch-game-btn btn-doodle-sm bg-[#F5C6D4] px-3.5 py-2 text-xs font-bold shrink-0">Jugar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ESCENARIO CANVAS -->
+        <div id="canvasGameStage" class="hidden flex-1 relative flex-col h-full">
+          <div class="absolute top-3 left-3 right-3 z-10 flex items-start justify-between pointer-events-none">
+            <div class="flex flex-col gap-1.5">
+              <button id="exitCanvasGameBtn" type="button" class="pointer-events-auto btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+              <div id="canvasPhasePill" class="bg-white/95 border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5 text-[10px] font-bold text-center">Mañana</div>
+            </div>
+
+            <div class="bg-white/95 border-2 border-[#4A3B32] rounded-2xl px-4 py-1 text-center shadow-[0_3px_0_rgba(74,59,50,0.18)]">
+              <span class="block text-[9px] font-bold text-[#8A7566] tracking-wider leading-none">PUNTOS</span>
+              <span id="canvasScoreHud" class="text-2xl font-bold leading-tight text-[#4A3B32]">0</span>
+            </div>
+
+            <div class="flex flex-col items-end gap-1.5">
+              <div id="rainHeartsHud" class="hidden bg-white/95 border-2 border-[#4A3B32] rounded-full px-2.5 py-1 flex items-center gap-1"></div>
+              <div id="skyGoldHud" class="hidden bg-white/95 border-2 border-[#4A3B32] rounded-full px-2.5 py-1 flex items-center gap-1">
+                <span class="sky-dot w-3 h-3 rounded-full border-2 border-[#4A3B32] bg-white"></span>
+                <span class="sky-dot w-3 h-3 rounded-full border-2 border-[#4A3B32] bg-white"></span>
+                <span class="sky-dot w-3 h-3 rounded-full border-2 border-[#4A3B32] bg-white"></span>
+              </div>
+              <div id="canvasSpeedPill" class="bg-[#FBF9F4]/95 border-2 border-[#4A3B32] rounded-full px-2 py-0.5 text-[10px] font-bold">x1.0</div>
+            </div>
+          </div>
+
+          <div id="controlHintBanner" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-500">
+            <span id="controlHintText" class="bg-white/95 border-2 border-[#4A3B32] rounded-full px-3.5 py-1 text-[11px] font-bold whitespace-nowrap shadow-[0_2px_0_#4A3B32]"></span>
+          </div>
+
+          <div id="milestoneBanner" class="hidden absolute top-24 left-1/2 z-20 pointer-events-none">
+            <div id="milestoneBannerText" class="bg-[#FFD15C] border-[3px] border-[#4A3B32] rounded-3xl px-5 py-2 shadow-[0_5px_0_#4A3B32] text-xl font-bold whitespace-nowrap text-[#4A3B32]">¡1,000 PTS!</div>
+          </div>
+
+          <div id="canvasWrap" class="flex-1 w-full relative overflow-hidden">
+            <canvas id="gameCanvas" class="game-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- ESCENARIO MEMORIA PASTEL -->
+        <div id="memoryGameStage" class="hidden flex-1 flex-col p-3.5 overflow-hidden transition-colors duration-700 bg-[#FBF9F4] relative">
+          <div class="flex items-center justify-between mb-2 shrink-0">
+            <button id="exitMemoryBtn" type="button" class="btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+            <div class="bg-white border-2 border-[#4A3B32] rounded-2xl px-3.5 py-0.5 text-center shadow-[0_2px_0_#4A3B32]">
+              <span class="block text-[8px] font-bold text-[#8A7566] leading-none">PUNTOS</span>
+              <span id="memScore" class="text-lg font-bold leading-tight">0</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="memLevelPill" class="bg-[#D9EFE1] border-2 border-[#4A3B32] rounded-full px-2 py-0.5 text-[10px] font-bold">Nv 1</span>
+              <span class="bg-white border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5 text-xs font-bold"><span id="memTimer">55</span>s</span>
+            </div>
+          </div>
+
+          <div id="memComboBanner" class="text-center text-xs font-bold text-[#5A855C] h-5 mb-1.5"></div>
+
+          <div id="memMilestoneBanner" class="hidden absolute top-20 left-1/2 z-20 pointer-events-none">
+            <div id="memMilestoneText" class="bg-[#FFD15C] border-[3px] border-[#4A3B32] rounded-3xl px-5 py-2 shadow-[0_5px_0_#4A3B32] text-lg font-bold whitespace-nowrap text-[#4A3B32]">¡NIVEL 2!</div>
+          </div>
+
+          <div id="memoryGrid" class="flex-1 grid gap-2 content-center"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: ARMARIO -->
+      <section id="tab-wardrobe" class="tab-panel hidden flex-1 scroll-area p-4 pb-6">
+        <div class="card-doodle p-4 mb-4 bg-gradient-to-b from-[#F4FAEE] to-[#FFFFFF] text-center relative overflow-hidden">
+          <span class="inline-block bg-[#D9EFE1] border-2 border-[#4A3B32] rounded-full px-3 py-0.5 text-[11px] font-bold mb-1">Toca a Ámbar para saludarla</span>
+          <div class="w-44 h-44 mx-auto relative cursor-pointer" id="wardrobeStage">
+            <canvas id="wardrobeCanvas" width="260" height="260" class="w-full h-full"></canvas>
+          </div>
+          <p id="wardrobeStatus" class="text-xs font-bold text-[#7D685A] mt-1">Green • Sin accesorio</p>
+        </div>
+
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h3 class="font-bold text-sm">Accesorios Secretos</h3>
+          <span id="secretAccCount" class="text-[11px] font-bold bg-[#FFD15C] border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5">0 / 10</span>
+        </div>
+        <div id="secretAccessoryGrid" class="grid grid-cols-2 gap-2.5 mb-5"></div>
+
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h3 class="font-bold text-sm">Tienda Cozy</h3>
+          <span id="shopAccCount" class="text-[11px] font-bold bg-white border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5">1 / 19</span>
+        </div>
+        <div id="shopAccessoryContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- PESTAÑA 3: LLAVEROS -->
+      <section id="tab-keychains" class="tab-panel hidden flex-1 scroll-area p-4 pb-6">
+        <div class="card-doodle p-4 mb-4 bg-[#F4FAEE]">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-bold">Colección de Llaveros</h2>
+            <span id="secretKeychainCount" class="text-xs font-bold bg-[#FFD15C] border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5">1 / 35</span>
+          </div>
+          <p class="text-[11px] font-semibold text-[#7D685A] leading-snug">
+            34 colorways secretos en 6 carriles independientes. Cada logro revela su nombre y diseño oficial.
+          </p>
+        </div>
+        <div id="secretKeychainLanes" class="space-y-5"></div>
+      </section>
+
+      <!-- PESTAÑA 4: STICKERS -->
+      <section id="tab-stickers" class="tab-panel hidden flex-1 scroll-area p-4 pb-6">
+        <div class="text-center mb-3">
+          <h2 class="text-base font-bold">Estudio de Stickers PNG</h2>
+          <p class="text-xs text-[#7D685A] font-semibold">Usa tu Ámbar equipada para crear stickers 800×800</p>
+        </div>
+
+        <div class="card-doodle p-3 mb-3.5 flex justify-center bg-white">
+          <div class="w-full max-w-[235px] aspect-square rounded-2xl overflow-hidden border-2 border-[#4A3B32] checker-bg">
+            <canvas id="stickerCanvas" width="800" height="800" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">1. Expresión de Ámbar</label>
+          <div id="stickerMoodBtns" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">2. Fondo (o Transparente)</label>
+          <div id="stickerBgBtns" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">3. Frase del Sticker</label>
+          <input id="stickerPhraseInput" type="text" maxlength="34" value="Hoy será un éxito" class="w-full px-3.5 py-2 rounded-xl border-2 border-[#4A3B32] bg-white text-sm font-bold text-[#4A3B32] focus:outline-none focus:bg-[#FBF9F4]" />
+          <div class="flex gap-1.5 mt-1.5 flex-wrap">
+            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Hoy será un éxito</button>
+            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Pequeños amores</button>
+            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Modo Cozy</button>
+          </div>
+        </div>
+
+        <button id="downloadStickerBtn" type="button" class="btn-doodle w-full py-3 bg-[#A8D5BA] font-bold text-sm">Descargar Sticker PNG</button>
+      </section>
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN (4 PESTAÑAS) -->
+    <nav class="px-3 py-2.5 bg-[#FBF9F4] border-t-2 border-[#E8E2D4] grid grid-cols-4 gap-2 shrink-0 z-20">
+      <button type="button" data-tab="play" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
+        <span class="text-lg leading-none">🍀</span><span class="text-[11px] font-bold mt-1">Jugar</span>
+      </button>
+      <button type="button" data-tab="wardrobe" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
+        <span class="text-lg leading-none">🎀</span><span class="text-[11px] font-bold mt-1">Armario</span>
+      </button>
+      <button type="button" data-tab="keychains" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
+        <span class="text-lg leading-none">🔑</span><span class="text-[11px] font-bold mt-1">Llaveros</span>
+      </button>
+      <button type="button" data-tab="stickers" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
+        <span class="text-lg leading-none">🎨</span><span class="text-[11px] font-bold mt-1">Stickers</span>
+      </button>
+    </nav>
+
+    <!-- MODAL TARJETA DE RESULTADO -->
+    <div id="resultModal" class="absolute inset-0 bg-[#4A3B32]/50 backdrop-blur-[2px] hidden flex-col items-center justify-center p-4 z-50">
+      <div class="w-full max-w-[330px] bg-[#FBF9F4] border-[3px] border-[#4A3B32] rounded-[28px] p-4 shadow-[0_8px_0_rgba(74,59,50,0.22)] relative animate-pop">
+        <div id="newRecordStamp" class="hidden absolute -top-3 -right-2 bg-[#FFD15C] border-2 border-[#4A3B32] rounded-full px-3 py-0.5 text-[10px] font-bold shadow-[0_2px_0_#4A3B32] record-stamp z-10">¡NUEVO RÉCORD!</div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold tracking-tight">TOMUGO • Jardín del Éxito</span>
+          <span id="resGamePill" class="bg-white border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5 text-[10px] font-bold">Salto al Cielo</span>
+        </div>
+        <div class="bg-white border-2 border-[#4A3B32] rounded-2xl p-3 mb-2.5 text-center relative">
+          <div id="resultAmbarSvgWrap" class="w-28 h-28 mx-auto -mt-1 flex items-center justify-center"></div>
+          <div class="inline-flex items-center gap-1.5 bg-[#D9EFE1] border-2 border-[#4A3B32] rounded-full px-3 py-0.5 mt-0.5">
+            <span id="resRankCode" class="font-bold text-xs bg-white border border-[#4A3B32] rounded-full px-1.5 leading-tight">S</span>
+            <span id="resRankTitle" class="font-bold text-xs">Suerte Pura</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <div class="bg-white border-2 border-[#4A3B32] rounded-2xl p-2 text-center">
+            <span class="block text-[9px] font-bold text-[#8A7566]">PUNTUACIÓN</span>
+            <span id="resScore" class="text-2xl font-bold leading-tight">0</span>
+          </div>
+          <div class="bg-white border-2 border-[#4A3B32] rounded-2xl p-2 text-center">
+            <span class="block text-[9px] font-bold text-[#8A7566]">MEJOR MARCA</span>
+            <span id="resBest" class="text-2xl font-bold leading-tight text-[#5A855C]">0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-[#F4FAEE] border-2 border-[#D4E6C8] rounded-xl px-3 py-1.5 mb-2 text-[11px] font-bold">
+          <span id="resPhasePill">Mañana</span>
+          <span id="resClovers" class="text-[#5A855C]">+0 🍀</span>
+        </div>
+        <p id="resSecretHint" class="text-[10px] font-bold text-center text-[#7D685A] bg-white/80 rounded-xl px-2.5 py-1 mb-2 border border-[#E5DEC9]">Secreto cercano: ...</p>
+        <p id="resFooterChallenge" class="text-center text-[11px] font-bold text-[#8A7566] tracking-wide">Modo Suave • ¿Superas mi éxito?</p>
+      </div>
+      <div class="w-full max-w-[330px] grid grid-cols-2 gap-2.5 mt-3">
+        <button id="resReplayBtn" type="button" class="btn-doodle py-2.5 bg-[#A8D5BA] font-bold text-xs">Jugar de nuevo</button>
+        <button id="resHubBtn" type="button" class="btn-doodle py-2.5 bg-white font-bold text-xs">Cambiar juego</button>
+      </div>
+    </div>
+
+    <!-- MODAL SECRETO DESBLOQUEADO -->
+    <div id="secretUnlockModal" class="absolute inset-0 bg-[#4A3B32]/60 backdrop-blur-[3px] hidden items-center justify-center p-5 z-50">
+      <div class="card-doodle p-5 w-full max-w-[310px] text-center animate-pop bg-[#FFFDF7] border-[3px] border-[#4A3B32]">
+        <span id="secretRevealBadge" class="inline-block bg-[#FFD15C] border-2 border-[#4A3B32] rounded-full px-3 py-0.5 text-[10px] font-bold mb-2">¡COLORWAY SECRETO REVELADO!</span>
+        <div id="secretRevealSvgWrap" class="w-36 h-36 mx-auto my-1 flex items-center justify-center"></div>
+        <h3 id="secretRevealName" class="text-xl font-bold text-[#4A3B32]">Nombre Secreto</h3>
+        <p id="secretRevealReq" class="text-[11px] font-semibold text-[#7D685A] mt-0.5 mb-4">Logro completado</p>
+        <button id="equipSecretBtn" type="button" class="btn-doodle w-full py-2.5 bg-[#A8D5BA] font-bold text-sm mb-2">Equipar ahora</button>
+        <button id="closeSecretModalBtn" type="button" class="btn-doodle w-full py-2 bg-white font-bold text-xs">Guardar en colección</button>
+      </div>
+    </div>
+
+    <!-- TOAST FLOTANTE -->
+    <div id="toastBox" class="absolute top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 w-[86%] max-w-[360px]">
+      <div id="toastInner" class="bg-white border-2 border-[#4A3B32] rounded-2xl px-4 py-2 text-center shadow-[0_4px_0_#4A3B32] font-bold text-xs">Mensaje</div>
+    </div>
+  </div>
+
+  <script>
+  function initApp() {
+    const $ = id => document.getElementById(id);
+    const INK = '#4A3B32', FACE_CREAM = '#FFF3E6', NOSE_PINK = '#F497A9';
+    const STATE_KEY = 'tomugo_exito_v9_state';
+    const ACTIVE_RUN_KEY = 'tomugo_exito_v9_active_run';
+
+    const safeNum = (v, fb = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : fb; };
+    const minAllBest = s => Math.min(s.bestScores.sky, s.bestScores.rain, s.bestScores.jump, s.bestScores.memory);
+    const maxHardBest = s => Math.max(s.bestScoresHard.sky, s.bestScoresHard.rain, s.bestScoresHard.jump, s.bestScoresHard.memory);
+    const maxAnyBest = s => Math.max(s.bestScores.sky, s.bestScores.rain, s.bestScores.jump, s.bestScores.memory);
+    const secretColorCount = s => s.unlockedSecrets.filter(id => id !== 'green').length;
+
+    /* ==================== 1. CATÁLOGO: 35 COLORWAYS & 28 ACCESORIOS ==================== */
+    const COLORWAYS = [
+      { id: 'green', group: 'Inicial', name: 'Green', color: '#A8D5BA', pattern: 'solid', isDefault: true, reqText: 'Desbloqueado al iniciar', progress: () => [1, 1] },
+      // Carril 1 • Salto al Cielo (6)
+      { id: 'beige', group: 'Carril 1 • Salto al Cielo', name: 'Beige', color: '#EADCC9', pattern: 'solid', reqText: '50,000 pts en Salto al Cielo', progress: s => [s.bestScores.sky, 50000] },
+      { id: 'blue', group: 'Carril 1 • Salto al Cielo', name: 'Blue', color: '#B7DAF2', pattern: 'solid', reqText: '120,000 pts en Salto al Cielo', progress: s => [s.bestScores.sky, 120000] },
+      { id: 'yellow', group: 'Carril 1 • Salto al Cielo', name: 'Yellow', color: '#FBE18D', pattern: 'solid', reqText: '260,000 pts en Salto al Cielo', progress: s => [s.bestScores.sky, 260000] },
+      { id: 'nube_estrellada', group: 'Carril 1 • Salto al Cielo', name: 'Nube Estrellada', color: '#9BB7D9', pattern: 'starry', reqText: '500,000 pts en Salto al Cielo', progress: s => [s.bestScores.sky, 500000] },
+      { id: 'rainbow', group: 'Carril 1 • Salto al Cielo', name: 'Rainbow', color: '#F7C6D4', pattern: 'rainbow', reqText: '950,000 pts en Salto al Cielo (Reto)', progress: s => [s.bestScoresHard.sky, 950000] },
+      { id: 'galaxia_pastel', group: 'Carril 1 • Salto al Cielo', name: 'Galaxia Pastel', color: '#C5B8E8', pattern: 'galaxy', reqText: '1,800,000 pts en Salto al Cielo (Reto)', progress: s => [s.bestScoresHard.sky, 1800000] },
+      // Carril 2 • Lluvia de Tréboles (6)
+      { id: 'pink', group: 'Carril 2 • Lluvia de Tréboles', name: 'Pink', color: '#F7C6D4', pattern: 'solid', reqText: '20,000 pts en Lluvia de Tréboles', progress: s => [s.bestScores.rain, 20000] },
+      { id: 'orange', group: 'Carril 2 • Lluvia de Tréboles', name: 'Orange', color: '#F7BC8E', pattern: 'solid', reqText: '45,000 pts en Lluvia de Tréboles', progress: s => [s.bestScores.rain, 45000] },
+      { id: 'purple', group: 'Carril 2 • Lluvia de Tréboles', name: 'Purple', color: '#D8C2E8', pattern: 'solid', reqText: '90,000 pts en Lluvia de Tréboles', progress: s => [s.bestScores.rain, 90000] },
+      { id: 'fresa_crema', group: 'Carril 2 • Lluvia de Tréboles', name: 'Fresa Crema', color: '#F497A9', pattern: 'strawberry', reqText: '160,000 pts en Lluvia de Tréboles', progress: s => [s.bestScores.rain, 160000] },
+      { id: 'cow', group: 'Carril 2 • Lluvia de Tréboles', name: 'Cow', color: '#FAF8F4', pattern: 'cow', reqText: '280,000 pts en Lluvia de Tréboles (Reto)', progress: s => [s.bestScoresHard.rain, 280000] },
+      { id: 'limon_menta', group: 'Carril 2 • Lluvia de Tréboles', name: 'Limón Menta', color: '#F9E68C', pattern: 'lemon', reqText: '500,000 pts en Lluvia de Tréboles (Reto)', progress: s => [s.bestScoresHard.rain, 500000] },
+      // Carril 3 • Salto del Jardín (6)
+      { id: 'red', group: 'Carril 3 • Salto del Jardín', name: 'Red', color: '#F29A9A', pattern: 'solid', reqText: '18,000 pts en Salto del Jardín', progress: s => [s.bestScores.jump, 18000] },
+      { id: 'brown', group: 'Carril 3 • Salto del Jardín', name: 'Brown', color: '#C39F82', pattern: 'solid', reqText: '40,000 pts en Salto del Jardín', progress: s => [s.bestScores.jump, 40000] },
+      { id: 'matcha_latte', group: 'Carril 3 • Salto del Jardín', name: 'Matcha Latte', color: '#C7DEB3', pattern: 'matcha', reqText: '80,000 pts en Salto del Jardín', progress: s => [s.bestScores.jump, 80000] },
+      { id: 'sakura', group: 'Carril 3 • Salto del Jardín', name: 'Sakura', color: '#FBD9E3', pattern: 'sakura', reqText: '140,000 pts en Salto del Jardín', progress: s => [s.bestScores.jump, 140000] },
+      { id: 'leopard', group: 'Carril 3 • Salto del Jardín', name: 'Leopard', color: '#D8B38B', pattern: 'leopard', reqText: '240,000 pts en Salto del Jardín (Reto)', progress: s => [s.bestScoresHard.jump, 240000] },
+      { id: 'bosque_encantado', group: 'Carril 3 • Salto del Jardín', name: 'Bosque Encantado', color: '#9CC79E', pattern: 'forest', reqText: '420,000 pts en Salto del Jardín (Reto)', progress: s => [s.bestScoresHard.jump, 420000] },
+      // Carril 4 • Memoria Pastel (5)
+      { id: 'menta_choco', group: 'Carril 4 • Memoria Pastel', name: 'Menta Choco', color: '#BCE5D4', pattern: 'mintchoco', reqText: '10,000 pts en Memoria Pastel', progress: s => [s.bestScores.memory, 10000] },
+      { id: 'durazno_dulce', group: 'Carril 4 • Memoria Pastel', name: 'Durazno Dulce', color: '#FAD0B4', pattern: 'peach', reqText: '25,000 pts en Memoria Pastel', progress: s => [s.bestScores.memory, 25000] },
+      { id: 'lavanda_sueno', group: 'Carril 4 • Memoria Pastel', name: 'Lavanda Sueño', color: '#CEBBE8', pattern: 'starry', reqText: '55,000 pts en Memoria Pastel', progress: s => [s.bestScores.memory, 55000] },
+      { id: 'cereza_pastel', group: 'Carril 4 • Memoria Pastel', name: 'Cereza Pastel', color: '#FCE2E6', pattern: 'cherry', reqText: '100,000 pts en Memoria Pastel (Reto)', progress: s => [s.bestScoresHard.memory, 100000] },
+      { id: 'ambar_fantasma', group: 'Carril 4 • Memoria Pastel', name: 'Ámbar Fantasma', color: '#FAF9F5', pattern: 'ghost', reqText: '180,000 pts en Memoria Pastel (Reto)', progress: s => [s.bestScoresHard.memory, 180000] },
+      // Carril 5 • Maestría Global (6)
+      { id: 'nieve_cozy', group: 'Carril 5 • Maestría Global', name: 'Nieve Cozy', color: '#E6F2FA', pattern: 'snow', reqText: 'Juega 20 partidas en total', progress: s => [s.totalGamesPlayed, 20] },
+      { id: 'navidad_cozy', group: 'Carril 5 • Maestría Global', name: 'Navidad Cozy', color: '#A7CFA9', pattern: 'christmas', reqText: 'Juega 50 partidas en total', progress: s => [s.totalGamesPlayed, 50] },
+      { id: 'calabaza_otono', group: 'Carril 5 • Maestría Global', name: 'Calabaza Otoño', color: '#F3B686', pattern: 'pumpkin', reqText: 'Juega 100 partidas en total', progress: s => [s.totalGamesPlayed, 100] },
+      { id: 'sandia_verano', group: 'Carril 5 • Maestría Global', name: 'Sandía Verano', color: '#F49FA8', pattern: 'watermelon', reqText: '20,000 pts en los 4 juegos', progress: s => [minAllBest(s), 20000] },
+      { id: 'sol_de_miel', group: 'Carril 5 • Maestría Global', name: 'Sol de Miel', color: '#FBE082', pattern: 'honey', reqText: '60,000 pts en los 4 juegos', progress: s => [minAllBest(s), 60000] },
+      { id: 'arcoiris_estelar', group: 'Carril 5 • Maestría Global', name: 'Arcoíris Estelar', color: '#F7C6D4', pattern: 'starry_rainbow', reqText: '150,000 pts en los 4 juegos', progress: s => [minAllBest(s), 150000] },
+      // Carril 6 • Estatus Final (5)
+      { id: 'estatus_madera', group: 'Carril 6 • Estatus Final', name: 'Madera', color: '#C79B71', pattern: 'wood', reqText: '500,000 pts acumulados', progress: s => [s.totalScoreAccum, 500000] },
+      { id: 'estatus_bronce', group: 'Carril 6 • Estatus Final', name: 'Bronce', color: '#CD9772', pattern: 'bronze', reqText: '1,500,000 pts acumulados', progress: s => [s.totalScoreAccum, 1500000] },
+      { id: 'estatus_plata', group: 'Carril 6 • Estatus Final', name: 'Plata', color: '#D4DBE0', pattern: 'silver', reqText: '4,000,000 pts acumulados', progress: s => [s.totalScoreAccum, 4000000] },
+      { id: 'estatus_oro', group: 'Carril 6 • Estatus Final', name: 'Oro', color: '#F8D46B', pattern: 'gold', reqText: '8,000,000 pts acumulados + 120 partidas', progress: s => [Math.min(s.totalScoreAccum / 8000000, s.totalGamesPlayed / 120) * 100, 100] },
+      { id: 'estatus_platino', group: 'Carril 6 • Estatus Final', name: 'Platino', color: '#E7F0F6', pattern: 'platinum', reqText: '15M pts + 200 partidas + 400k Reto', progress: s => [Math.min(s.totalScoreAccum / 15000000, s.totalGamesPlayed / 200, maxHardBest(s) / 400000) * 100, 100] }
+    ];
+
+    const ACCESSORY_SHOP_TIERS = [
+      { tier: 'Básico', items: [
+        { id: 'none', name: 'Sin accesorio', price: 0 }, { id: 'miniclover', name: 'Mini Trébol', price: 250 },
+        { id: 'bow', name: 'Lazo Pastel', price: 450 }, { id: 'sprout', name: 'Hoja de Brote', price: 650 }, { id: 'glasses', name: 'Lentes Redondos', price: 900 }
+      ]},
+      { tier: 'Especial', items: [
+        { id: 'beret', name: 'Boina Crema', price: 1400 }, { id: 'froghat', name: 'Gorrito Rana', price: 1800 },
+        { id: 'scarf', name: 'Bufanda Menta', price: 2300 }, { id: 'umbrella', name: 'Paraguas Celeste', price: 2900 }, { id: 'leafbag', name: 'Mochilita Hoja', price: 3500 }
+      ]},
+      { tier: 'Deluxe', items: [
+        { id: 'mushhat', name: 'Sombrero Hongo', price: 4500 }, { id: 'headphones', name: 'Audífonos Cozy', price: 5500 },
+        { id: 'sleepcap', name: 'Gorro de Dormir', price: 6800 }, { id: 'sunglasses', name: 'Gafas de Sol', price: 8200 }, { id: 'flowercrown', name: 'Corona de Flores', price: 9500 }
+      ]},
+      { tier: 'Legendario', items: [
+        { id: 'ghostbuddy', name: 'Mini Fantasmita', price: 10200 }, { id: 'penguinbuddy', name: 'Mini Pingüino', price: 10800 },
+        { id: 'luckyhalo', name: 'Halo de Suerte', price: 11400 }, { id: 'royalcrown', name: 'Corona Real Dorada', price: 12000 }
+      ]}
+    ];
+
+    const SECRET_ACCESSORIES = [
+      { id: 'sec_bandana', name: 'Pañuelo Reto', reqText: 'Completa 1 partida en Modo Reto', progress: s => [s.hardGamesPlayed, 1] },
+      { id: 'sec_starclip', name: 'Broche Estrellita', reqText: 'Desbloquea 3 colorways secretos', progress: s => [secretColorCount(s), 3] },
+      { id: 'sec_cloudhat', name: 'Gorro Nube', reqText: 'Alcanza 15,000 pts en cualquier juego', progress: s => [maxAnyBest(s), 15000] },
+      { id: 'sec_bell', name: 'Cascabel Dorado', reqText: 'Juega 30 partidas en total', progress: s => [s.totalGamesPlayed, 30] },
+      { id: 'sec_angelwings', name: 'Alitas Pastel', reqText: 'Alcanza 40,000 pts en cualquier juego', progress: s => [maxAnyBest(s), 40000] },
+      { id: 'sec_bee_buddy', name: 'Mini Abejita', reqText: 'Desbloquea 8 colorways secretos', progress: s => [secretColorCount(s), 8] },
+      { id: 'sec_moon', name: 'Corona de Luna', reqText: 'Alcanza 90,000 pts en cualquier juego', progress: s => [maxAnyBest(s), 90000] },
+      { id: 'sec_gem', name: 'Gema Trébol', reqText: 'Desbloquea 15 colorways secretos', progress: s => [secretColorCount(s), 15] },
+      { id: 'sec_cape', name: 'Capa del Éxito', reqText: '500,000 pts acumulados totales', progress: s => [s.totalScoreAccum, 500000] },
+      { id: 'sec_plat_crown', name: 'Tiara Platino', reqText: 'Desbloquea 25 colorways secretos', progress: s => [secretColorCount(s), 25] }
+    ];
+
+    const ALL_SHOP_ACCESSORIES = ACCESSORY_SHOP_TIERS.flatMap(t => t.items);
+    const ALL_ACCESSORIES = [...ALL_SHOP_ACCESSORIES, ...SECRET_ACCESSORIES];
+
+    const DIFFICULTIES = {
+      easy:   { label: 'Suave',  mult: 1,   speed: 0.92, spawn: 1.06, memTime: 55 },
+      normal: { label: 'Normal', mult: 1.5, speed: 1.15, spawn: 0.90, memTime: 46 },
+      hard:   { label: 'Reto',   mult: 2.5, speed: 1.38, spawn: 0.74, memTime: 38 }
+    };
+
+    const PHASES = [
+      { id: 0, name: 'Mañana', bg: [251, 249, 244], mult: 1 },
+      { id: 1, name: 'Tarde de Brisa', bg: [238, 245, 232], mult: 1.5 },
+      { id: 2, name: 'Noche de Luciérnagas', bg: [215, 228, 243], mult: 2 }
+    ];
+
+    const MILESTONES = [1000, 2500, 5000, 10000, 25000, 50000, 120000, 260000, 500000, 950000, 1800000];
+
+    let state = {
+      clovers: 0, totalCloversEarned: 0, totalScoreAccum: 0, totalGamesPlayed: 0, hardGamesPlayed: 0,
+      unlockedSecrets: ['green'], equippedColor: 'green',
+      unlockedAcc: ['none'], equippedAcc: 'none',
+      bestScores: { sky: 0, rain: 0, jump: 0, memory: 0 },
+      bestScoresHard: { sky: 0, rain: 0, jump: 0, memory: 0 },
+      sfxOn: true, bgmOn: false, difficulty: 'easy'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+        state.clovers = safeNum(p.clovers);
+        state.totalCloversEarned = safeNum(p.totalCloversEarned);
+        state.totalScoreAccum = safeNum(p.totalScoreAccum);
+        state.totalGamesPlayed = safeNum(p.totalGamesPlayed);
+        state.hardGamesPlayed = safeNum(p.hardGamesPlayed);
+        state.sfxOn = p.sfxOn !== false;
+        state.bgmOn = !!p.bgmOn;
+        state.difficulty = DIFFICULTIES[p.difficulty] ? p.difficulty : 'easy';
+        state.unlockedSecrets = Array.isArray(p.unlockedSecrets) ? [...new Set(['green', ...p.unlockedSecrets])] : ['green'];
+        state.unlockedAcc = Array.isArray(p.unlockedAcc) ? [...new Set(['none', ...p.unlockedAcc])] : ['none'];
+        state.equippedColor = state.unlockedSecrets.includes(p.equippedColor) ? p.equippedColor : 'green';
+        state.equippedAcc = state.unlockedAcc.includes(p.equippedAcc) ? p.equippedAcc : 'none';
+        ['sky', 'rain', 'jump', 'memory'].forEach(k => {
+          state.bestScores[k] = safeNum(p.bestScores && p.bestScores[k]);
+          state.bestScoresHard[k] = safeNum(p.bestScoresHard && p.bestScoresHard[k]);
+        });
+      } catch (e) {}
+    }
+
+    function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    /* ==================== 2. AUDIO COZY SINTETIZADO ==================== */
+    let audioCtx = null, bgmInterval = null, bgmStep = 0, currentAmbientPhase = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, dur = 0.2, type = 'sine', vol = 0.12, delay = 0, slideTo = null) {
+      if (!state.sfxOn) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }
+
+    const SFX = {
+      click: () => playTone(360, 0.06, 'sine', 0.09, 0, 520),
+      waterPlop: () => playTone(420, 0.11, 'sine', 0.11, 0, 740),
+      clover: (c = 1) => {
+        const sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+        const f = sc[Math.min(c - 1, sc.length - 1)];
+        playTone(f, 0.2, 'sine', 0.11); playTone(f * 2, 0.09, 'triangle', 0.03);
+      },
+      golden: () => [659.25, 783.99, 987.77, 1318.5].forEach((f, i) => playTone(f, 0.28, 'sine', 0.11, i * 0.06)),
+      milestone: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.32, 'triangle', 0.11, i * 0.07)),
+      hazardHit: () => { playTone(180, 0.22, 'triangle', 0.14, 0, 95); playTone(120, 0.18, 'sine', 0.12, 0.02, 70); },
+      shieldPop: () => playTone(520, 0.16, 'sine', 0.12, 0, 880),
+      magnetOn: () => playTone(440, 0.18, 'triangle', 0.1, 0, 660),
+      jump: dbl => playTone(dbl ? 460 : 320, 0.14, 'sine', 0.11, 0, dbl ? 780 : 560),
+      crouch: () => playTone(290, 0.09, 'sine', 0.09, 0, 180),
+      spring: () => playTone(260, 0.24, 'sine', 0.13, 0, 880),
+      wind: () => playTone(220, 0.30, 'triangle', 0.05, 0, 460),
+      flip: () => playTone(310, 0.07, 'triangle', 0.07, 0, 440),
+      matchStreak: n => {
+        const sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+        const b = sc[Math.min(n - 1, sc.length - 1)];
+        playTone(b, 0.22, 'sine', 0.12, 0); playTone(b * 1.25, 0.22, 'sine', 0.1, 0.07);
+      },
+      error: () => playTone(220, 0.16, 'triangle', 0.1, 0, 165),
+      equip: () => { playTone(659.25, 0.16, 'sine', 0.1, 0); playTone(987.77, 0.24, 'sine', 0.1, 0.07); },
+      newRecord: () => [587.33, 739.99, 880, 1174.66].forEach((f, i) => playTone(f, 0.30, 'triangle', 0.1, i * 0.08)),
+      secretUnlock: () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.40, 'sine', 0.13, i * 0.09)),
+      cuteBoop: () => playTone(580, 0.12, 'sine', 0.12, 0, 740)
+    };
+
+    const BGM_SCALES = [
+      [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.00],
+      [587.33, 739.99, 880.00, 739.99, 659.25, 783.99, 880.00, 659.25],
+      [440.00, 523.25, 659.25, 783.99, 659.25, 523.25, 493.88, 392.00]
+    ];
+
+    function startBGM() {
+      if (bgmInterval) return;
+      ensureAudio();
+      bgmInterval = setInterval(() => {
+        if (!state.bgmOn || !audioCtx) return;
+        const notes = BGM_SCALES[currentAmbientPhase] || BGM_SCALES[0];
+        const f = notes[bgmStep++ % notes.length];
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = currentAmbientPhase === 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f * (currentAmbientPhase === 2 ? 1.0 : 0.5), t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.024, t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.9);
+      }, 620);
+    }
+    function stopBGM() { if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; } }
+
+    /* ==================== 3. RENDERIZADO DE ÁMBAR (SVG + CANVAS 2D) ==================== */
+    const getColorway = id => COLORWAYS.find(c => c.id === id) || COLORWAYS[0];
+
+    function getFlowerSVG(outline) {
+      let outCircles = '', inCircles = '';
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const px = (Math.cos(a) * 6.2).toFixed(2), py = (Math.sin(a) * 6.2).toFixed(2);
+        outCircles += `<circle cx="${px}" cy="${py}" r="4.8"/>`;
+        inCircles += `<circle cx="${px}" cy="${py}" r="3.4"/>`;
+      }
+      return `<g transform="translate(18.5,-16.5)">
+        <g fill="${outline}">${outCircles}</g>
+        <g fill="#FFFFFF">${inCircles}<circle cx="0" cy="0" r="5.5"/></g>
+        <circle cx="0" cy="0" r="4.1" fill="#FFD15C"/>
+        <path d="M-2.7 0 L2.7 0 M0 -2.7 L0 2.7" stroke="#F5A623" stroke-width="2.2" stroke-linecap="round"/>
+      </g>`;
+    }
+
+    function renderAmbarSVG(colorwayId, accId = 'none', opts = {}) {
+      if (opts.locked) {
+        return `<svg viewBox="-52 -56 104 106" class="w-full h-full">
+          <g fill="#D9D5CD" stroke="#A69F95" stroke-width="3.2" stroke-linejoin="round">
+            <rect x="-15" y="12" width="30" height="29" rx="11"/>
+            <circle cx="-15" cy="-22" r="19"/><circle cx="15" cy="-22" r="19"/>
+            <circle cx="-25" cy="1" r="18"/><circle cx="25" cy="1" r="18"/>
+            <circle cx="0" cy="-5" r="22" stroke="none"/>
+          </g>
+          <path d="M-6 -10 A6 6 0 0 1 6 -10" fill="none" stroke="#6E655D" stroke-width="3"/>
+          <rect x="-10" y="-10" width="20" height="15" rx="4" fill="#FBF9F4" stroke="#6E655D" stroke-width="2.8"/>
+          <circle cx="0" cy="-2.5" r="2.2" fill="#6E655D"/>
+        </svg>`;
+      }
+      const cw = getColorway(colorwayId), mood = opts.mood || 'normal';
+      const isGhost = cw.pattern === 'ghost', isGold = cw.pattern === 'gold';
+      const stroke = isGold ? '#B88728' : INK;
+      const uid = 'g' + Math.random().toString(36).slice(2, 8);
+      let hoodFill = cw.color, defs = '';
+      const grads = {
+        rainbow: [['0%','#F7C6D4'],['30%','#FBE18D'],['55%','#A8D5BA'],['80%','#B7DAF2'],['100%','#D8C2E8']],
+        starry_rainbow: [['0%','#F7C6D4'],['30%','#FBE18D'],['55%','#A8D5BA'],['80%','#B7DAF2'],['100%','#D8C2E8']],
+        gold: [['0%','#FFF2BD'],['50%','#F8D46B'],['100%','#E5B742']],
+        platinum: [['0%','#FFFFFF'],['50%','#E4EEF5'],['100%','#C8DAE6']],
+        silver: [['0%','#F2F5F7'],['100%','#BDC8D1']],
+        bronze: [['0%','#E0B18D'],['100%','#B97F58']]
+      };
+      if (grads[cw.pattern]) {
+        defs = `<linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">${grads[cw.pattern].map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+        hoodFill = `url(#${uid})`;
+      }
+
+      const dots = (col, r = 2.6) => `<g fill="${col}"><circle cx="-20" cy="-24" r="${r}"/><circle cx="14" cy="-28" r="${r}"/><circle cx="-29" cy="4" r="${r}"/><circle cx="28" cy="5" r="${r}"/></g>`;
+      let pat = '';
+      if (['starry','galaxy','starry_rainbow','platinum','snow'].includes(cw.pattern)) pat = dots('#FFF5B8', 2.6);
+      else if (cw.pattern === 'cow') pat = `<g fill="#4A3B32"><ellipse cx="-21" cy="-25" rx="7" ry="5"/><ellipse cx="17" cy="-27" rx="8" ry="5"/><ellipse cx="-30" cy="4" rx="7" ry="5"/><ellipse cx="29" cy="5" rx="6" ry="5"/></g>`;
+      else if (cw.pattern === 'leopard') pat = `<g fill="#B38255" stroke="#6E4A30" stroke-width="1.8"><circle cx="-20" cy="-24" r="5"/><circle cx="15" cy="-26" r="5.5"/><circle cx="-30" cy="2" r="5"/><circle cx="29" cy="4" r="5"/></g>`;
+      else if (cw.pattern === 'matcha' || cw.pattern === 'forest') pat = dots('#6E8F56', 2.2);
+      else if (['strawberry','watermelon','pumpkin'].includes(cw.pattern)) pat = `<g fill="#4A3B32"><ellipse cx="-20" cy="-24" rx="1.6" ry="2.5"/><ellipse cx="14" cy="-27" rx="1.6" ry="2.5"/><ellipse cx="-29" cy="4" rx="1.6" ry="2.5"/><ellipse cx="28" cy="4" rx="1.6" ry="2.5"/></g>`;
+      else if (cw.pattern === 'christmas') pat = `<circle cx="-20" cy="-24" r="3.4" fill="#E86F6F"/><circle cx="13" cy="-28" r="3.4" fill="#FFD15C"/><circle cx="-29" cy="4" r="3.4" fill="#FFD15C"/><circle cx="29" cy="4" r="3.4" fill="#E86F6F"/>`;
+      else if (['sakura','cherry','peach'].includes(cw.pattern)) pat = dots('#F497A9', 3.3);
+      else if (cw.pattern === 'lemon' || cw.pattern === 'honey') pat = dots('#FFF7C2', 3.1);
+      else if (cw.pattern === 'mintchoco') pat = `<g fill="#5C4438"><rect x="-22" y="-26" width="4" height="4" rx="1"/><rect x="12" y="-29" width="4" height="4" rx="1"/><rect x="-31" y="2" width="4" height="4" rx="1"/><rect x="27" y="3" width="4" height="4" rx="1"/></g>`;
+      else if (cw.pattern === 'wood') pat = `<g stroke="#8F6744" stroke-width="1.8" fill="none"><path d="M-28 -22 Q-18 -26 -8 -22"/><path d="M8 -25 Q18 -29 26 -24"/><path d="M-34 2 Q-26 6 -18 2"/></g>`;
+
+      let eyes = mood === 'happy'
+        ? `<path d="M-13 -2.5 A3.5 3.5 0 0 1 -6 -2.5 M6 -2.5 A3.5 3.5 0 0 1 13 -2.5" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`
+        : mood === 'dizzy'
+        ? `<path d="M-12 -5 L-7 0 M-7 -5 L-12 0 M7 -5 L12 0 M12 -5 L7 0" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<circle cx="-9.5" cy="-2.5" r="3.3" fill="${INK}"/><circle cx="9.5" cy="-2.5" r="3.3" fill="${INK}"/><circle cx="-10.5" cy="-3.6" r="1.1" fill="#FFF"/><circle cx="8.5" cy="-3.6" r="1.1" fill="#FFF"/>`;
+
+      const accMap = {
+        bow: `<g transform="translate(-18,-32) rotate(-20)" fill="#F497A9" stroke="${stroke}" stroke-width="2.2"><ellipse cx="-6" cy="0" rx="6" ry="4.5"/><ellipse cx="6" cy="0" rx="6" ry="4.5"/><circle cx="0" cy="0" r="3"/></g>`,
+        miniclover: `<g transform="translate(-18,-33)" fill="#A8D5BA" stroke="${stroke}" stroke-width="2"><circle cx="-3" cy="-3" r="4"/><circle cx="3" cy="-3" r="4"/><circle cx="-3" cy="3" r="4"/><circle cx="3" cy="3" r="4"/></g>`,
+        sprout: `<g stroke="${stroke}" stroke-width="2.4" fill="#A8D5BA"><path d="M0 -35 Q0 -46 2 -49" fill="none"/><ellipse cx="-6" cy="-47" rx="6" ry="3.8"/><ellipse cx="6" cy="-47" rx="6" ry="3.8"/></g>`,
+        glasses: `<g fill="rgba(255,255,255,0.35)" stroke="${stroke}" stroke-width="2.2"><circle cx="-9.5" cy="-2.5" r="6.5"/><circle cx="9.5" cy="-2.5" r="6.5"/><line x1="-3" y1="-2.5" x2="3" y2="-2.5"/></g>`,
+        sunglasses: `<g fill="#4A3B32" stroke="${stroke}" stroke-width="2"><rect x="-17" y="-7" width="14" height="9" rx="4"/><rect x="3" y="-7" width="14" height="9" rx="4"/><line x1="-3" y1="-3" x2="3" y2="-3"/></g>`,
+        beret: `<ellipse cx="-8" cy="-39" rx="17" ry="8" transform="rotate(-10 -8 -39)" fill="#EADCC9" stroke="${stroke}" stroke-width="2.6"/>`,
+        froghat: `<g stroke="${stroke}" stroke-width="2.4"><circle cx="-11" cy="-39" r="6.5" fill="#A8D5BA"/><circle cx="11" cy="-39" r="6.5" fill="#A8D5BA"/><circle cx="-11" cy="-39" r="3.4" fill="#FFF" stroke="none"/><circle cx="11" cy="-39" r="3.4" fill="#FFF" stroke="none"/><circle cx="-11" cy="-39" r="1.6" fill="${INK}" stroke="none"/><circle cx="11" cy="-39" r="1.6" fill="${INK}" stroke="none"/></g>`,
+        scarf: `<g fill="#B5E3D0" stroke="${stroke}" stroke-width="2.4"><rect x="-16" y="13" width="32" height="8" rx="4"/><rect x="6" y="17" width="8" height="13" rx="3"/></g>`,
+        umbrella: `<g transform="translate(28,-22) rotate(14)" stroke="${stroke}" stroke-width="2.4"><line x1="0" y1="-12" x2="0" y2="28"/><path d="M-18 -10 A18 18 0 0 1 18 -10 Z" fill="#B7DAF2"/></g>`,
+        leafbag: `<ellipse cx="-22" cy="20" rx="9" ry="12" transform="rotate(-18 -22 20)" fill="#A8D5BA" stroke="${stroke}" stroke-width="2.4"/>`,
+        mushhat: `<g stroke="${stroke}" stroke-width="2.6"><path d="M-21 -32 A21 21 0 0 1 21 -32 Z" fill="#EE9B9B"/><circle cx="-8" cy="-40" r="3" fill="#FFF" stroke="none"/><circle cx="8" cy="-41" r="2.5" fill="#FFF" stroke="none"/></g>`,
+        headphones: `<g stroke="${stroke}" stroke-width="2.8" fill="#FFD15C"><path d="M-35 -8 A35 35 0 0 1 35 -8" fill="none"/><rect x="-40" y="-12" width="9" height="16" rx="4"/><rect x="31" y="-12" width="9" height="16" rx="4"/></g>`,
+        sleepcap: `<g stroke="${stroke}" stroke-width="2.4"><path d="M-16 -34 Q0 -55 21 -38 L14 -32 Z" fill="#B7DAF2"/><circle cx="22" cy="-37" r="4.5" fill="#FFF"/></g>`,
+        flowercrown: `<g stroke="${stroke}" stroke-width="2"><circle cx="-14" cy="-35" r="5.5" fill="#F7C6D4"/><circle cx="0" cy="-38" r="5.5" fill="#FFD15C"/><circle cx="14" cy="-35" r="5.5" fill="#B7DAF2"/></g>`,
+        ghostbuddy: `<g transform="translate(-38,-14)" stroke="${stroke}" stroke-width="2.2"><path d="M-9 0 A9 9 0 0 1 9 0 L9 10 Q4 7 0 10 Q-4 7 -9 10 Z" fill="#FFF"/><circle cx="-3" cy="0" r="1.3" fill="${INK}" stroke="none"/><circle cx="3" cy="0" r="1.3" fill="${INK}" stroke="none"/></g>`,
+        penguinbuddy: `<g transform="translate(38,16)" stroke="${stroke}" stroke-width="2.2"><ellipse cx="0" cy="0" rx="9" ry="11" fill="#6A6562"/><ellipse cx="0" cy="2" rx="6" ry="7.5" fill="#FFF" stroke="none"/></g>`,
+        luckyhalo: `<ellipse cx="0" cy="-48" rx="16" ry="5" fill="none" stroke="#FFD15C" stroke-width="3.2"/>`,
+        royalcrown: `<polygon points="-12,-35 -14,-48 -5,-42 0,-52 5,-42 14,-48 12,-35" fill="#FFD15C" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>`,
+        sec_plat_crown: `<polygon points="-12,-35 -14,-48 -5,-42 0,-52 5,-42 14,-48 12,-35" fill="#E4EEF5" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>`,
+        sec_bandana: `<path d="M-18 -14 Q0 -21 18 -14 L15 -8 Q0 -14 -15 -8 Z" fill="#F29A9A" stroke="${stroke}" stroke-width="2"/>`,
+        sec_starclip: `<circle cx="-18" cy="-33" r="6" fill="#FFD15C" stroke="${stroke}" stroke-width="2"/>`,
+        sec_cloudhat: `<g fill="#FFF" stroke="${stroke}" stroke-width="2.2"><circle cx="-10" cy="-39" r="7"/><circle cx="0" cy="-43" r="9"/><circle cx="10" cy="-39" r="7"/></g>`,
+        sec_bell: `<circle cx="0" cy="17" r="5.5" fill="#FFD15C" stroke="${stroke}" stroke-width="2.2"/>`,
+        sec_angelwings: `<g fill="#FFF" stroke="${stroke}" stroke-width="2.2"><ellipse cx="-32" cy="18" rx="9" ry="5" transform="rotate(-20 -32 18)"/><ellipse cx="32" cy="18" rx="9" ry="5" transform="rotate(20 32 18)"/></g>`,
+        sec_bee_buddy: `<g transform="translate(38,-18)" stroke="${stroke}" stroke-width="2"><ellipse cx="0" cy="0" rx="8" ry="6" fill="#FFD15C"/><line x1="-1" y1="-6" x2="-1" y2="6"/><line x1="3" y1="-5" x2="3" y2="5"/></g>`,
+        sec_moon: `<path d="M-5 -47 A9 9 0 1 0 7 -38 A7 7 0 1 1 -5 -47 Z" fill="#FFD15C" stroke="${stroke}" stroke-width="2"/>`,
+        sec_gem: `<polygon points="0,-46 6,-39 0,-32 -6,-39" fill="#A8D5BA" stroke="${stroke}" stroke-width="2"/>`,
+        sec_cape: `<path d="M-16 14 L-24 38 L24 38 L16 14 Z" fill="#F497A9" stroke="${stroke}" stroke-width="2.2" opacity="0.7"/>`
+      };
+
+      return `<svg viewBox="-52 -56 104 106" class="w-full h-full" style="opacity:${isGhost ? 0.86 : 1}">
+        <defs>${defs}</defs>
+        <g fill="${isGhost ? '#FFFFFF' : FACE_CREAM}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round">
+          <ellipse cx="-17" cy="22" rx="6.8" ry="9.2" transform="rotate(28 -17 22)"/>
+          <ellipse cx="17" cy="22" rx="6.8" ry="9.2" transform="rotate(-28 17 22)"/>
+          <path d="M-14 12 Q-18 34 -12 40 Q-6 44 -2 38 Q0 36 2 38 Q6 44 12 40 Q18 34 14 12 Z"/>
+        </g>
+        <g fill="${stroke}"><circle cx="-15" cy="-22" r="22"/><circle cx="15" cy="-22" r="22"/><circle cx="-25" cy="1" r="21"/><circle cx="25" cy="1" r="21"/></g>
+        <g fill="${hoodFill}"><circle cx="-15" cy="-22" r="18.8"/><circle cx="15" cy="-22" r="18.8"/><circle cx="-25" cy="1" r="17.8"/><circle cx="25" cy="1" r="17.8"/><circle cx="0" cy="-6" r="22.5"/></g>
+        ${pat}
+        <ellipse cx="0" cy="-1" rx="20.5" ry="17.5" fill="${isGhost ? '#FFFFFF' : FACE_CREAM}" stroke="${stroke}" stroke-width="3.2"/>
+        ${eyes}
+        <ellipse cx="0" cy="1.2" rx="4.2" ry="2.8" fill="${NOSE_PINK}"/>
+        <g stroke="${NOSE_PINK}" stroke-width="1.9" stroke-linecap="round">
+          <line x1="-13.5" y1="4.2" x2="-14.3" y2="7.6"/><line x1="-11" y1="4.2" x2="-11.8" y2="7.6"/><line x1="-8.5" y1="4.2" x2="-9.3" y2="7.6"/>
+          <line x1="8.5" y1="4.2" x2="7.7" y2="7.6"/><line x1="11" y1="4.2" x2="10.2" y2="7.6"/><line x1="13.5" y1="4.2" x2="12.7" y2="7.6"/>
+        </g>
+        ${getFlowerSVG(isGold ? stroke : INK)}
+        ${accMap[accId] || ''}
+      </svg>`;
+    }
+
+    function drawAmbar(ctx, x, y, s, colorwayId, accId = 'none', opts = {}) {
+      const cw = getColorway(colorwayId), mood = opts.mood || 'normal', blink = !!opts.blink;
+      const sx = opts.squashX || 1, sy = opts.squashY || 1, tilt = opts.tilt || 0;
+      const isGhost = cw.pattern === 'ghost', isGold = cw.pattern === 'gold', outline = isGold ? '#B88728' : INK;
+
+      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(s * sx, s * sy);
+      if (isGhost) ctx.globalAlpha = 0.86;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = outline;
+
+      // Accesorios traseros
+      if (accId === 'umbrella') {
+        ctx.save(); ctx.translate(28, -24); ctx.rotate(0.22); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 36); ctx.arc(-4, 36, 4, 0, Math.PI); ctx.stroke();
+        ctx.fillStyle = '#B7DAF2'; ctx.beginPath(); ctx.arc(0, -14, 24, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      } else if (accId === 'leafbag') {
+        ctx.fillStyle = '#A8D5BA'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.ellipse(-22, 20, 11, 14, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (accId === 'sec_cape') {
+        ctx.fillStyle = '#F497A9'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-16, 14); ctx.lineTo(-24, 40); ctx.lineTo(24, 40); ctx.lineTo(16, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (accId === 'sec_angelwings') {
+        ctx.fillStyle = '#FFF'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(-32, 18, 10, 5.5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(32, 18, 10, 5.5, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (accId === 'ghostbuddy') {
+        ctx.save(); ctx.translate(-42, -14); ctx.fillStyle = '#FFF'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 11, Math.PI, 0); ctx.lineTo(11, 12); ctx.quadraticCurveTo(5, 8, 0, 12); ctx.quadraticCurveTo(-5, 8, -11, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-3.5, 0, 1.5, 0, Math.PI * 2); ctx.arc(3.5, 0, 1.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else if (accId === 'penguinbuddy') {
+        ctx.save(); ctx.translate(42, 16); ctx.fillStyle = '#6A6562'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(0, 0, 11, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.ellipse(0, 2, 7.5, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else if (accId === 'sec_bee_buddy') { drawBee(ctx, 40, -18, performance.now() * 0.005); }
+
+      // Cuerpito
+      ctx.fillStyle = isGhost ? '#FFFFFF' : FACE_CREAM; ctx.strokeStyle = outline; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(-18, 22, 7, 9.5, 0.52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(18, 22, 7, 9.5, -0.52, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, 12); ctx.quadraticCurveTo(-18, 34, -12, 41); ctx.quadraticCurveTo(-6, 45, -2, 39);
+      ctx.quadraticCurveTo(0, 37, 2, 39); ctx.quadraticCurveTo(6, 45, 12, 41); ctx.quadraticCurveTo(18, 34, 14, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Capucha 4 lóbulos
+      const lobes = [[-15,-22,19],[15,-22,19],[-25,1,18],[25,1,18]];
+      ctx.fillStyle = outline; lobes.forEach(([lx,ly,lr]) => { ctx.beginPath(); ctx.arc(lx, ly, lr + 3, 0, Math.PI * 2); ctx.fill(); });
+      if (cw.pattern === 'rainbow' || cw.pattern === 'starry_rainbow') {
+        const g = ctx.createLinearGradient(-40, -38, 40, 20);
+        g.addColorStop(0, '#F7C6D4'); g.addColorStop(0.3, '#FBE18D'); g.addColorStop(0.55, '#A8D5BA'); g.addColorStop(0.8, '#B7DAF2'); g.addColorStop(1, '#D8C2E8');
+        ctx.fillStyle = g;
+      } else if (cw.pattern === 'gold') {
+        const g = ctx.createLinearGradient(-35, -35, 35, 25); g.addColorStop(0, '#FFF2BD'); g.addColorStop(0.5, '#F8D46B'); g.addColorStop(1, '#E5B742'); ctx.fillStyle = g;
+      } else if (cw.pattern === 'platinum') {
+        const g = ctx.createLinearGradient(-35, -35, 35, 25); g.addColorStop(0, '#FFF'); g.addColorStop(0.5, '#E4EEF5'); g.addColorStop(1, '#C8DAE6'); ctx.fillStyle = g;
+      } else { ctx.fillStyle = cw.color; }
+      lobes.forEach(([lx,ly,lr]) => { ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill(); });
+      ctx.beginPath(); ctx.arc(0, -6, 23, 0, Math.PI * 2); ctx.fill();
+
+      if (cw.pattern !== 'solid') {
+        ctx.save(); ctx.beginPath(); lobes.forEach(([lx,ly,lr]) => { ctx.moveTo(lx + lr, ly); ctx.arc(lx, ly, lr - 0.5, 0, Math.PI * 2); }); ctx.clip();
+        if (cw.pattern === 'cow') {
+          ctx.fillStyle = INK; [[-21,-25,8,5.5,0.3],[17,-27,9,6,-0.4],[-30,4,8,6,0.5],[29,5,7,5,-0.3]].forEach(([a,b,c,d,r]) => { ctx.beginPath(); ctx.ellipse(a,b,c,d,r,0,Math.PI*2); ctx.fill(); });
+        } else if (cw.pattern === 'leopard') {
+          [[-20,-24,5.5],[15,-26,6],[-30,2,5.5],[29,4,5.5]].forEach(([a,b,r]) => { ctx.fillStyle='#BA895D'; ctx.beginPath(); ctx.arc(a,b,r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#6E4A30'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(a,b,r,0.4,Math.PI*1.7); ctx.stroke(); });
+        } else if (['starry','galaxy','starry_rainbow','platinum','snow'].includes(cw.pattern)) {
+          ctx.fillStyle = '#FFF5B8'; [[-20,-24],[14,-28],[-29,4],[28,5]].forEach(([a,b]) => { ctx.beginPath(); ctx.arc(a,b,2.7,0,Math.PI*2); ctx.fill(); });
+        } else if (cw.pattern === 'matcha' || cw.pattern === 'forest') {
+          ctx.fillStyle = '#6E8F56'; [[-22,-24],[14,-27],[-28,5],[28,4]].forEach(([a,b]) => { ctx.beginPath(); ctx.arc(a,b,2.2,0,Math.PI*2); ctx.fill(); });
+        } else if (cw.pattern === 'christmas') {
+          [[-20,-24,'#E86F6F'],[13,-28,'#FFD15C'],[-29,4,'#FFD15C'],[29,4,'#E86F6F']].forEach(([a,b,c]) => { ctx.fillStyle=c; ctx.beginPath(); ctx.arc(a,b,3.4,0,Math.PI*2); ctx.fill(); });
+        } else if (['strawberry','watermelon','pumpkin'].includes(cw.pattern)) {
+          ctx.fillStyle = INK; [[-20,-24],[14,-27],[-29,4],[28,4]].forEach(([a,b]) => { ctx.beginPath(); ctx.ellipse(a,b,1.6,2.6,0,0,Math.PI*2); ctx.fill(); });
+        } else if (['sakura','cherry','peach'].includes(cw.pattern)) {
+          ctx.fillStyle = '#F497A9'; [[-21,-24],[14,-27],[-29,4],[28,4]].forEach(([a,b]) => { ctx.beginPath(); ctx.arc(a,b,3.3,0,Math.PI*2); ctx.fill(); });
+        } else if (cw.pattern === 'mintchoco') {
+          ctx.fillStyle = '#5C4438'; [[-22,-26],[12,-29],[-31,2],[27,3]].forEach(([a,b]) => ctx.fillRect(a,b,4,4));
+        }
+        ctx.restore();
+      }
+
+      // Carita
+      ctx.fillStyle = isGhost ? '#FFFFFF' : FACE_CREAM; ctx.strokeStyle = outline; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(0, -1, 20.5, 17.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = INK; ctx.strokeStyle = INK;
+      if (mood === 'happy') {
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(-9.5, -2.5, 3.6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(9.5, -2.5, 3.6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      } else if (mood === 'dizzy') {
+        ctx.lineWidth = 2.3; [-9.5, 9.5].forEach(ex => { ctx.beginPath(); ctx.moveTo(ex-3,-5.5); ctx.lineTo(ex+3,0.5); ctx.moveTo(ex+3,-5.5); ctx.lineTo(ex-3,0.5); ctx.stroke(); });
+      } else if (mood === 'surprised') {
+        ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(-9.5, -2.5, 3.5, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(9.5, -2.5, 3.5, 0, Math.PI * 2); ctx.stroke();
+      } else if (blink) {
+        ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-12.5,-2.5); ctx.lineTo(-6.5,-2.5); ctx.moveTo(6.5,-2.5); ctx.lineTo(12.5,-2.5); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(-9.5, -2.5, 3.4, 0, Math.PI * 2); ctx.arc(9.5, -2.5, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(-10.5, -3.6, 1.1, 0, Math.PI * 2); ctx.arc(8.5, -3.6, 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = NOSE_PINK; ctx.beginPath(); ctx.ellipse(0, 1.2, 4.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = NOSE_PINK; ctx.lineWidth = 1.9;
+      [-13.5, 8.5].forEach(bx => { for (let i = 0; i < 3; i++) { const rx = bx + i * 2.5; ctx.beginPath(); ctx.moveTo(rx, 4.2); ctx.lineTo(rx - 0.8, 7.6); ctx.stroke(); } });
+
+      // FLOR DE 8 PÉTALOS BLANCOS SIMÉTRICOS (CADA 45°)
+      ctx.save(); ctx.translate(18.5, -16.5);
+      ctx.fillStyle = isGold ? outline : INK;
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; ctx.beginPath(); ctx.arc(Math.cos(a) * 6.2, Math.sin(a) * 6.2, 4.8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#FFFFFF';
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; ctx.beginPath(); ctx.arc(Math.cos(a) * 6.2, Math.sin(a) * 6.2, 3.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFD15C'; ctx.beginPath(); ctx.arc(0, 0, 4.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#F5A623'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-2.7, 0); ctx.lineTo(2.7, 0); ctx.moveTo(0, -2.7); ctx.lineTo(0, 2.7); ctx.stroke();
+      ctx.restore();
+
+      // Accesorios frontales
+      ctx.strokeStyle = outline;
+      if (accId === 'miniclover') drawClover4(ctx, -18, -32, 8, false);
+      else if (accId === 'bow') { ctx.save(); ctx.translate(-18,-32); ctx.rotate(-0.35); ctx.fillStyle='#F497A9'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(-6,0,6,4.5,-0.3,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(6,0,6,4.5,0.3,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      else if (accId === 'sprout') { ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(0,-35); ctx.quadraticCurveTo(0,-47,2,-50); ctx.stroke(); ctx.fillStyle='#A8D5BA'; ctx.beginPath(); ctx.ellipse(-6,-48,6.5,4,-0.4,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(6.5,-48,6.5,4,0.4,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'glasses') { ctx.lineWidth=2.3; ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(-9.5,-2.5,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(9.5,-2.5,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-3,-2.5); ctx.lineTo(3,-2.5); ctx.stroke(); }
+      else if (accId === 'sunglasses') { ctx.fillStyle=INK; ctx.lineWidth=2.2; ctx.beginPath(); ctx.roundRect(-17,-7,14,9,4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(3,-7,14,9,4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-3,-3); ctx.lineTo(3,-3); ctx.stroke(); }
+      else if (accId === 'beret') { ctx.save(); ctx.translate(-9,-39); ctx.rotate(-0.18); ctx.fillStyle='#EADCC9'; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(0,0,17,8.5,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      else if (accId === 'froghat') { ctx.fillStyle='#A8D5BA'; ctx.lineWidth=2.4; [-11,11].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex,-39,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.arc(ex,-39,3.3,0,Math.PI*2); ctx.fill(); ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(ex,-39,1.6,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#A8D5BA'; }); }
+      else if (accId === 'scarf') { ctx.fillStyle='#B5E3D0'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.roundRect(-16,13,32,8.5,4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(6,17,8,13,4); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'mushhat') { ctx.fillStyle='#EE9B9B'; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(0,-32,21,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.arc(-8,-40,3,0,Math.PI*2); ctx.arc(8,-41,2.5,0,Math.PI*2); ctx.fill(); }
+      else if (accId === 'headphones') { ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-8,35,Math.PI*1.12,Math.PI*1.88); ctx.stroke(); ctx.fillStyle='#FFD15C'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.roundRect(-40,-12,9,16,4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(31,-12,9,16,4); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sleepcap') { ctx.fillStyle='#B7DAF2'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(-16,-34); ctx.quadraticCurveTo(0,-55,21,-38); ctx.lineTo(14,-32); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.arc(22,-37,4.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'flowercrown') { ctx.lineWidth=2; [[-14,-35,'#F7C6D4'],[0,-38,'#FFD15C'],[14,-35,'#B7DAF2']].forEach(([a,b,c])=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(a,b,5.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); }); }
+      else if (accId === 'luckyhalo') { ctx.strokeStyle='#FFD15C'; ctx.lineWidth=3.2; ctx.beginPath(); ctx.ellipse(0,-48,16,5,0,0,Math.PI*2); ctx.stroke(); }
+      else if (accId === 'royalcrown' || accId === 'sec_plat_crown') { ctx.save(); ctx.translate(0,-41); ctx.fillStyle=accId==='sec_plat_crown'?'#E4EEF5':'#FFD15C'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(-12,6); ctx.lineTo(-14,-8); ctx.lineTo(-5,-1); ctx.lineTo(0,-12); ctx.lineTo(5,-1); ctx.lineTo(14,-8); ctx.lineTo(12,6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+      else if (accId === 'sec_bandana') { ctx.fillStyle='#F29A9A'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(-18,-14); ctx.quadraticCurveTo(0,-21,18,-14); ctx.lineTo(15,-8); ctx.quadraticCurveTo(0,-14,-15,-8); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sec_starclip') { ctx.fillStyle='#FFD15C'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(-18,-33,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sec_cloudhat') { ctx.fillStyle='#FFF'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(-10,-39,7,0,Math.PI*2); ctx.arc(0,-43,9,0,Math.PI*2); ctx.arc(10,-39,7,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sec_bell') { ctx.fillStyle='#FFD15C'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(0,17,5.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sec_moon') { ctx.fillStyle='#FFD15C'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(0,-44,8,0.4,Math.PI*1.7); ctx.fill(); ctx.stroke(); }
+      else if (accId === 'sec_gem') { ctx.fillStyle='#A8D5BA'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(0,-48); ctx.lineTo(6,-40); ctx.lineTo(0,-32); ctx.lineTo(-6,-40); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+
+      ctx.restore();
+    }
+
+    // Doodles de Canvas
+    function drawWaterDrop(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#B7DAF2'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -r*1.25); ctx.bezierCurveTo(r*1.05, -r*0.1, r, r*1.05, 0, r*1.05); ctx.bezierCurveTo(-r, r*1.05, -r*1.05, -r*0.1, 0, -r*1.25); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.ellipse(-r*0.32, r*0.1, r*0.18, r*0.34, 0.3, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawClover3(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, r*0.3); ctx.quadraticCurveTo(2, r*1.1, 5, r*1.25); ctx.stroke(); const pts = [[0,-r*0.55],[-r*0.52,r*0.3],[r*0.52,r*0.3]]; ctx.fillStyle = INK; pts.forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(a,b,r*0.56+2,0,Math.PI*2); ctx.fill(); }); ctx.fillStyle = '#A8D5BA'; pts.forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(a,b,r*0.56,0,Math.PI*2); ctx.fill(); }); ctx.beginPath(); ctx.arc(0,0,r*0.35,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawClover4(ctx, x, y, r, golden = false, glow = false) { ctx.save(); ctx.translate(x, y); if (glow) { ctx.fillStyle='rgba(255,209,92,0.42)'; ctx.beginPath(); ctx.arc(0,0,r*1.45,0,Math.PI*2); ctx.fill(); } const off=r*0.44, lr=r*0.54; ctx.strokeStyle=INK; ctx.lineWidth=2.3; ctx.beginPath(); ctx.moveTo(0,r*0.4); ctx.quadraticCurveTo(2,r*1.15,5,r*1.3); ctx.stroke(); const pts=[[-off,-off],[off,-off],[-off,off],[off,off]]; ctx.fillStyle=INK; pts.forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(a,b,lr+2.1,0,Math.PI*2); ctx.fill(); }); ctx.fillStyle=golden?'#FFD15C':'#96C9A6'; pts.forEach(([a,b])=>{ ctx.beginPath(); ctx.arc(a,b,lr,0,Math.PI*2); ctx.fill(); }); ctx.beginPath(); ctx.arc(0,0,lr*0.7,0,Math.PI*2); ctx.fill(); ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(-2.5,-0.4,1.2,0,Math.PI*2); ctx.arc(2.5,-0.4,1.2,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawMagnetDoodle(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle=INK; ctx.lineWidth=2.5; ctx.fillStyle='#F497A9'; ctx.beginPath(); ctx.arc(0,0,r*0.9,Math.PI,0); ctx.lineTo(r*0.9,r*0.7); ctx.lineTo(r*0.45,r*0.7); ctx.lineTo(r*0.45,0); ctx.arc(0,0,r*0.45,0,Math.PI,true); ctx.lineTo(-r*0.45,r*0.7); ctx.lineTo(-r*0.9,r*0.7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.fillRect(-r*0.88,r*0.35,r*0.42,r*0.34); ctx.fillRect(r*0.46,r*0.35,r*0.42,r*0.34); ctx.restore(); }
+    function drawShieldDoodle(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.fillStyle='rgba(183,218,242,0.75)'; ctx.strokeStyle=INK; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.ellipse(-r*0.35,-r*0.35,r*0.25,r*0.14,-0.6,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawHeartDoodle(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.fillStyle='#F497A9'; ctx.strokeStyle=INK; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(0,r*0.85); ctx.bezierCurveTo(-r*1.3,0,-r*1.1,-r*1.1,0,-r*0.35); ctx.bezierCurveTo(r*1.1,-r*1.1,r*1.3,0,0,r*0.85); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    function drawDarkCloud(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.fillStyle='#6B6460'; ctx.strokeStyle=INK; ctx.lineWidth=2.7; ctx.beginPath(); ctx.arc(-12,2,r*0.62,0,Math.PI*2); ctx.arc(12,2,r*0.62,0,Math.PI*2); ctx.arc(0,-6,r*0.76,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#6B6460'; ctx.beginPath(); ctx.arc(0,1,r*0.65,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#FFD15C'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(1,10); ctx.lineTo(-4,17); ctx.lineTo(2,17); ctx.lineTo(-2,24); ctx.stroke(); ctx.restore(); }
+    function drawLogDoodle(ctx, x, y, r, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle='#B88964'; ctx.strokeStyle=INK; ctx.lineWidth=2.6; ctx.beginPath(); ctx.roundRect(-r*1.15,-r*0.55,r*2.3,r*1.1,8); ctx.fill(); ctx.stroke(); ctx.fillStyle='#E6CEB5'; ctx.beginPath(); ctx.ellipse(r*0.95,0,r*0.28,r*0.52,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    function drawStoneDoodle(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.fillStyle='#A8A39D'; ctx.strokeStyle=INK; ctx.lineWidth=2.7; ctx.beginPath(); ctx.moveTo(-r*0.95,r*0.45); ctx.quadraticCurveTo(-r*1.05,-r*0.55,-r*0.2,-r*0.85); ctx.quadraticCurveTo(r*0.85,-r*0.85,r*0.98,r*0.25); ctx.quadraticCurveTo(r*0.6,r*0.85,-r*0.95,r*0.45); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    function drawMushroom(ctx, x, y, r) { ctx.save(); ctx.translate(x, y); ctx.strokeStyle=INK; ctx.lineWidth=2.7; ctx.fillStyle=FACE_CREAM; ctx.beginPath(); ctx.roundRect(-r*0.42,0,r*0.84,r*0.85,6); ctx.fill(); ctx.stroke(); ctx.fillStyle='#EE9B9B'; ctx.beginPath(); ctx.arc(0,2,r*0.95,Math.PI,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.arc(-r*0.4,-r*0.3,3.2,0,Math.PI*2); ctx.arc(r*0.35,-r*0.45,2.6,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawBee(ctx, x, y, t) { ctx.save(); ctx.translate(x, y); const wy = Math.sin(t * 28) * 3; ctx.strokeStyle=INK; ctx.lineWidth=2.3; ctx.fillStyle='#FFF'; ctx.beginPath(); ctx.ellipse(-2,-10+wy,6,4,-0.3,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(5,-10-wy,6,4,0.3,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFD15C'; ctx.beginPath(); ctx.ellipse(0,0,13,9.5,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-2,-9); ctx.lineTo(-2,9); ctx.moveTo(4,-8.5); ctx.lineTo(4,8.5); ctx.stroke(); ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(-7,-1,1.8,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function drawLeafPad(ctx, x, y) { ctx.save(); ctx.translate(x, y); ctx.fillStyle='#A8D5BA'; ctx.strokeStyle=INK; ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(0,6,22,9,0,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.fillStyle='#FFD15C'; ctx.beginPath(); ctx.moveTo(-6,5); ctx.lineTo(0,-2); ctx.lineTo(6,5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+
+    /* ==================== 4. AUTOGUARDADO DEFENSIVO Y CICLO DE VIDA ==================== */
+    let activeGame = null, autoSaveAccum = 0, isPaused = false, rafId = null;
+
+    const MEMORY_DOODLES = {
+      clover: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M24 28 Q26 38 30 40" stroke="#4A3B32" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="17" cy="17" r="7.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.6"/><circle cx="31" cy="17" r="7.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.6"/><circle cx="17" cy="29" r="7.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.6"/><circle cx="31" cy="29" r="7.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.6"/><circle cx="24" cy="23" r="6" fill="#A8D5BA"/><circle cx="21.5" cy="22.5" r="1.4" fill="#4A3B32"/><circle cx="26.5" cy="22.5" r="1.4" fill="#4A3B32"/></svg>`,
+      bunny: `<svg viewBox="0 0 48 48" class="w-10 h-10"><ellipse cx="18" cy="13" rx="4" ry="9" fill="#FFF" stroke="#4A3B32" stroke-width="2.6"/><ellipse cx="30" cy="13" rx="4" ry="9" fill="#FFF" stroke="#4A3B32" stroke-width="2.6"/><circle cx="24" cy="27" r="12" fill="#FFF" stroke="#4A3B32" stroke-width="2.6"/><circle cx="19.5" cy="26" r="1.6" fill="#4A3B32"/><circle cx="28.5" cy="26" r="1.6" fill="#4A3B32"/><circle cx="24" cy="28.5" r="1.5" fill="#F497A9"/></svg>`,
+      penguin: `<svg viewBox="0 0 48 48" class="w-10 h-10"><ellipse cx="24" cy="26" rx="13" ry="15" fill="#6A6562" stroke="#4A3B32" stroke-width="2.6"/><ellipse cx="24" cy="28" rx="9" ry="11" fill="#FFF"/><circle cx="20" cy="23" r="1.6" fill="#4A3B32"/><circle cx="28" cy="23" r="1.6" fill="#4A3B32"/><ellipse cx="24" cy="25.5" rx="2.6" ry="1.6" fill="#F7BC8E"/></svg>`,
+      puppy: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M10 18 A14 14 0 0 1 38 18 Z" fill="#B7DAF2" stroke="#4A3B32" stroke-width="2.4"/><line x1="24" y1="18" x2="24" y2="30" stroke="#4A3B32" stroke-width="2.4"/><circle cx="24" cy="31" r="9.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="21" cy="30" r="1.4" fill="#4A3B32"/><circle cx="27" cy="30" r="1.4" fill="#4A3B32"/></svg>`,
+      ghost: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M12 24 A12 12 0 0 1 36 24 L36 39 Q30 35 24 39 Q18 35 12 39 Z" fill="#FBF9F4" stroke="#4A3B32" stroke-width="2.6"/><circle cx="20" cy="25" r="1.7" fill="#4A3B32"/><circle cx="28" cy="25" r="1.7" fill="#4A3B32"/><circle cx="24" cy="11" r="5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/></svg>`,
+      water: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M24 8 C35 21 36 38 24 38 C12 38 13 21 24 8 Z" fill="#B7DAF2" stroke="#4A3B32" stroke-width="2.8"/><ellipse cx="19" cy="26" rx="2.5" ry="4.5" transform="rotate(15 19 26)" fill="#FFF"/></svg>`,
+      mushroom: `<svg viewBox="0 0 48 48" class="w-10 h-10"><rect x="18" y="24" width="12" height="14" rx="5" fill="#FFF3E6" stroke="#4A3B32" stroke-width="2.6"/><path d="M9 26 A15 15 0 0 1 39 26 Z" fill="#EE9B9B" stroke="#4A3B32" stroke-width="2.6"/><circle cx="19" cy="19" r="2.8" fill="#FFF"/><circle cx="29" cy="17" r="2.2" fill="#FFF"/></svg>`,
+      bee: `<svg viewBox="0 0 48 48" class="w-10 h-10"><ellipse cx="20" cy="16" rx="5" ry="4" fill="#FFF" stroke="#4A3B32" stroke-width="2.2"/><ellipse cx="28" cy="16" rx="5" ry="4" fill="#FFF" stroke="#4A3B32" stroke-width="2.2"/><ellipse cx="24" cy="26" rx="13" ry="9.5" fill="#FFD15C" stroke="#4A3B32" stroke-width="2.6"/><line x1="22" y1="17" x2="22" y2="35" stroke="#4A3B32" stroke-width="2.6"/><line x1="29" y1="18" x2="29" y2="34" stroke="#4A3B32" stroke-width="2.6"/><circle cx="16" cy="25" r="1.6" fill="#4A3B32"/></svg>`,
+      cloud: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M14 33 H34 A8 8 0 0 0 34 18 A10 10 0 0 0 15 17 A7 7 0 0 0 14 33 Z" fill="#FFF" stroke="#4A3B32" stroke-width="2.6"/><circle cx="20" cy="25" r="1.5" fill="#4A3B32"/><circle cx="28" cy="25" r="1.5" fill="#4A3B32"/><path d="M22 27.5 Q24 29.5 26 27.5" stroke="#4A3B32" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`,
+      flower: `<svg viewBox="0 0 48 48" class="w-10 h-10"><circle cx="24" cy="13" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="34" cy="19" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="34" cy="30" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="24" cy="35" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="14" cy="30" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="14" cy="19" r="6.5" fill="#FFF" stroke="#4A3B32" stroke-width="2.4"/><circle cx="24" cy="24" r="7" fill="#FFD15C" stroke="#4A3B32" stroke-width="2.2"/></svg>`,
+      snail: `<svg viewBox="0 0 48 48" class="w-10 h-10"><path d="M10 34 Q24 38 38 34 Q40 28 34 27 L14 27 Z" fill="#FFF3E6" stroke="#4A3B32" stroke-width="2.5"/><circle cx="21" cy="22" r="10" fill="#F7C6D4" stroke="#4A3B32" stroke-width="2.5"/><path d="M21 22 m-4 0 a4 4 0 1 0 8 0 a3 3 0 1 0 -6 0" fill="none" stroke="#4A3B32" stroke-width="2"/></svg>`,
+      star: `<svg viewBox="0 0 48 48" class="w-10 h-10"><polygon points="24,8 29,19 41,20 32,28 34,40 24,34 14,40 16,28 7,20 19,19" fill="#FFD15C" stroke="#4A3B32" stroke-width="2.6" stroke-linejoin="round"/><circle cx="21" cy="24" r="1.4" fill="#4A3B32"/><circle cx="27" cy="24" r="1.4" fill="#4A3B32"/></svg>`
+    };
+    const DOODLE_KEYS = Object.keys(MEMORY_DOODLES);
+    const CARD_BACK_SVG = `<svg viewBox="0 0 36 36" class="w-7 h-7 opacity-80"><circle cx="13" cy="13" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="23" cy="13" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="13" cy="23" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="23" cy="23" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="18" cy="18" r="4" fill="#A8D5BA"/></svg>`;
+
+    function isValidMemoryDeck(cards) {
+      if (!Array.isArray(cards) || cards.length < 12 || cards.length % 2 !== 0) return false;
+      const counts = {};
+      for (const c of cards) {
+        if (!c || !MEMORY_DOODLES[c.doodleId]) return false;
+        counts[c.doodleId] = (counts[c.doodleId] || 0) + 1;
+      }
+      return Object.values(counts).every(v => v === 2);
+    }
+
+    function saveActiveRun() {
+      if (!activeGame) return;
+      try {
+        let payload = null;
+        if (activeGame === 'sky' || activeGame === 'rain' || activeGame === 'jump') {
+          payload = {
+            gameId: activeGame, difficulty: state.difficulty,
+            score: safeNum(gScore), cloversEarned: safeNum(gCloversEarned), lives: Math.max(1, Math.min(3, safeNum(gLives, 3))),
+            combo: safeNum(gCombo), elapsed: safeNum(gElapsed), phase: safeNum(gPhase), nextMilestoneIdx: safeNum(gMilestoneIdx),
+            magnetTimer: safeNum(gMagnetTimer), hasShield: !!gHasShield,
+            skyGoldStreak: safeNum(skyGoldStreak), skyGoldModeTimer: safeNum(skyGoldModeTimer), skyCameraY: safeNum(skyCameraY),
+            ambar: { x: ambar.x, targetX: ambar.targetX, y: ambar.y, vy: ambar.vy, jumpsLeft: ambar.jumpsLeft },
+            items: gItems, skyPlats
+          };
+        } else if (activeGame === 'memory') {
+          const cards = Array.from($('memoryGrid').children).map(c => ({ doodleId: c.dataset.doodleId, matched: c.classList.contains('matched') }));
+          if (isValidMemoryDeck(cards)) {
+            payload = {
+              gameId: 'memory', difficulty: state.difficulty,
+              score: safeNum(memScore), combo: safeNum(memCombo), level: Math.max(1, safeNum(memLevel, 1)),
+              timeLeft: Math.max(1, safeNum(memTimeLeft, 30)), breezeTimer: Math.max(3, safeNum(memBreezeTimer, 10)),
+              nextMilestoneIdx: safeNum(memMilestoneIdx), cards
+            };
+          }
+        }
+        if (payload) localStorage.setItem(ACTIVE_RUN_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function clearActiveRun() { try { localStorage.removeItem(ACTIVE_RUN_KEY); } catch (e) {} checkResumeBanner(); }
+
+    function getSavedRun() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_RUN_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || !['sky','rain','jump','memory'].includes(p.gameId) || !Number.isFinite(Number(p.score))) return null;
+        if (p.gameId === 'memory' && !isValidMemoryDeck(p.cards)) { localStorage.removeItem(ACTIVE_RUN_KEY); return null; }
+        return p;
+      } catch (e) { return null; }
+    }
+
+    function checkResumeBanner() {
+      const saved = getSavedRun(), banner = $('resumeBanner');
+      if (saved && !activeGame) {
+        const names = { sky: 'Salto al Cielo', rain: 'Lluvia de Tréboles', jump: 'Salto del Jardín', memory: 'Memoria Pastel' };
+        $('resumeInfoText').textContent = `${names[saved.gameId]} • ${safeNum(saved.score).toLocaleString('es-CL')} pts`;
+        banner.classList.remove('hidden');
+      } else { banner.classList.add('hidden'); }
+    }
+
+    window.addEventListener('visibilitychange', () => {
+      if (document.hidden) { isPaused = true; saveActiveRun(); }
+      else { isPaused = false; lastTs = performance.now(); }
+    });
+    window.addEventListener('pagehide', saveActiveRun);
+    window.addEventListener('beforeunload', saveActiveRun);
+
+    /* ==================== 5. MOTOR CANVAS (SALTO AL CIELO, SALTO DEL JARDÍN, LLUVIA) ==================== */
+    const gameCanvas = $('gameCanvas'), gCtx = gameCanvas.getContext('2d'), canvasWrap = $('canvasWrap');
+    let cw = 360, ch = 540, lastTs = 0, blinkTimer = 0;
+    let gScore = 0, gCloversEarned = 0, gLives = 3, gCombo = 0, gElapsed = 0;
+    let gSpawnTimer = 0, gShake = 0, gPhase = 0, gMilestoneIdx = 0;
+    let gMagnetTimer = 0, gHasShield = false, gBgRgb = [251, 249, 244];
+    let gItems = [], gParticles = [], gFloats = [], gAmbient = [];
+    let skyPlats = [], skyCameraY = 0, skyGoldStreak = 0, skyGoldModeTimer = 0;
+    let controlHintTimeout = null;
+    const keys = { left: false, right: false };
+    const ambar = {
+      x: 180, targetX: 180, y: 450, vy: 0, jumpsLeft: 2, coyoteTimer: 0, jumpBufferTimer: 0,
+      spin: 0, invuln: 0, crouching: false, crouchTimer: 0, crouchHold: false, fastFallQueued: false,
+      mood: 'normal', moodTimer: 0, sx: 1, sy: 1, tilt: 0
+    };
+
+    function resizeGameCanvas() {
+      const rect = canvasWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = rect.width; ch = rect.height;
+      gameCanvas.width = cw * dpr; gameCanvas.height = ch * dpr;
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (activeGame === 'rain') { ambar.y = ch - 76; ambar.x = Math.max(40, Math.min(cw - 40, ambar.x)); ambar.targetX = ambar.x; }
+      else if (activeGame === 'jump') { ambar.x = cw * 0.24; }
+    }
+
+    function showBigMilestone(text, isMemory = false) {
+      const banner = $(isMemory ? 'memMilestoneBanner' : 'milestoneBanner');
+      $(isMemory ? 'memMilestoneText' : 'milestoneBannerText').textContent = text;
+      banner.classList.remove('hidden', 'milestone-anim');
+      void banner.offsetWidth;
+      banner.classList.add('milestone-anim');
+      SFX.milestone();
+    }
+
+    function showControlHint(text, ms = 3500) {
+      const b = $('controlHintBanner');
+      $('controlHintText').textContent = text;
+      b.classList.remove('hidden', 'opacity-0');
+      clearTimeout(controlHintTimeout);
+      controlHintTimeout = setTimeout(() => { b.classList.add('opacity-0'); setTimeout(() => b.classList.add('hidden'), 500); }, ms);
+    }
+
+    function updatePhasePill() {
+      const pill = $('canvasPhasePill');
+      if (activeGame === 'sky') {
+        const mat = gScore >= 2000 ? 'Nubes' : (gScore >= 800 ? 'Vidrio' : 'Madera');
+        pill.textContent = `${mat} • ${PHASES[gPhase].name}`;
+      } else { pill.textContent = PHASES[gPhase].name; }
+    }
+
+    function checkCanvasMilestonesAndPhase() {
+      while (gMilestoneIdx < MILESTONES.length && gScore >= MILESTONES[gMilestoneIdx]) {
+        showBigMilestone(`¡${MILESTONES[gMilestoneIdx].toLocaleString('es-CL')} PTS!`, false);
+        gMilestoneIdx++;
+      }
+      const tp = gScore >= 2000 ? 2 : (gScore >= 800 ? 1 : 0);
+      if (tp > gPhase) { gPhase = tp; currentAmbientPhase = gPhase; updatePhasePill(); showBigMilestone(PHASES[gPhase].name, false); }
+    }
+
+    function renderHeartsHud() {
+      const wrap = $('rainHeartsHud'); wrap.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        wrap.innerHTML += `<svg width="15" height="14" viewBox="0 0 20 18"><path d="M10 16 C3 11 1 7 1 5 A4.5 4.5 0 0 1 10 4 A4.5 4.5 0 0 1 19 5 C19 7 17 11 10 16 Z" fill="${i < gLives ? '#F497A9' : '#EAE5DA'}" stroke="#4A3B32" stroke-width="2"/></svg>`;
+      }
+    }
+
+    function updateSkyGoldHud() {
+      document.querySelectorAll('#skyGoldHud .sky-dot').forEach((d, idx) => {
+        d.style.backgroundColor = (skyGoldModeTimer > 0 || idx < skyGoldStreak) ? '#FFD15C' : '#FFFFFF';
+      });
+    }
+
+    function updateCanvasHud() {
+      $('canvasScoreHud').textContent = gScore.toLocaleString('es-CL');
+      if (activeGame === 'rain') renderHeartsHud();
+      if (activeGame === 'sky') updateSkyGoldHud();
+      const sm = (1 + Math.min(gElapsed * 0.015, 1.4) + gPhase * 0.15).toFixed(1);
+      $('canvasSpeedPill').textContent = skyGoldModeTimer > 0 ? 'x3 ★' : `x${sm}`;
+    }
+
+    function addBurst(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4, sp = 50 + Math.random() * 90;
+        gParticles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 25, life: 0.55, maxLife: 0.55, r: 3.5 + Math.random() * 2.5, color });
+      }
+    }
+    function addFloat(x, y, text, color = INK) { gFloats.push({ x, y, text, color, life: 0.85, maxLife: 0.85 }); }
+
+    function spawnSkyPlatform(yPos, forceSafe = false) {
+      const w = 78, x = 16 + Math.random() * (cw - w - 32), r = Math.random();
+      const moving = !forceSafe && r < (0.14 + gPhase * 0.12);
+      const fragile = !forceSafe && !moving && r > (0.82 - gPhase * 0.08);
+      const hasSpring = !forceSafe && !fragile && Math.random() < 0.12;
+      skyPlats.push({ x, y: yPos, w, h: 14, moving, vx: (Math.random() < 0.5 ? 1 : -1) * (55 + gPhase * 25), fragile, shakeTimer: 0, falling: false, hasSpring });
+      if (!forceSafe && Math.random() < 0.44) {
+        const isGold = skyGoldModeTimer > 0 || Math.random() < 0.34;
+        gItems.push({ x: x + w / 2, y: yPos - 22, type: isGold ? 'golden' : (Math.random() < 0.5 ? 'clover4' : 'water'), r: 15 });
+      }
+    }
+
+    function startCanvasGame(type, saved = null) {
+      activeGame = type;
+      if (saved && saved.difficulty && DIFFICULTIES[saved.difficulty]) state.difficulty = saved.difficulty;
+      $('playHub').classList.add('hidden');
+      $('canvasGameStage').classList.remove('hidden'); $('canvasGameStage').classList.add('flex');
+      $('rainHeartsHud').classList.toggle('hidden', type !== 'rain');
+      $('skyGoldHud').classList.toggle('hidden', type !== 'sky');
+      resizeGameCanvas();
+
+      gScore = saved ? safeNum(saved.score) : 0;
+      gCloversEarned = saved ? safeNum(saved.cloversEarned) : 0;
+      gLives = saved ? Math.max(1, Math.min(3, safeNum(saved.lives, 3))) : 3;
+      gCombo = saved ? safeNum(saved.combo) : 0;
+      gElapsed = saved ? safeNum(saved.elapsed) : 0;
+      gPhase = saved ? safeNum(saved.phase) : 0;
+      gMilestoneIdx = saved ? safeNum(saved.nextMilestoneIdx) : 0;
+      gMagnetTimer = saved ? safeNum(saved.magnetTimer) : 0;
+      gHasShield = saved ? !!saved.hasShield : false;
+      skyGoldStreak = saved ? safeNum(saved.skyGoldStreak) : 0;
+      skyGoldModeTimer = saved ? safeNum(saved.skyGoldModeTimer) : 0;
+      skyCameraY = saved ? safeNum(saved.skyCameraY) : 0;
+      currentAmbientPhase = gPhase; gBgRgb = [...PHASES[gPhase].bg];
+      gSpawnTimer = 0.45; gShake = 0;
+      gItems = saved && Array.isArray(saved.items) ? saved.items : [];
+      skyPlats = saved && Array.isArray(saved.skyPlats) ? saved.skyPlats : [];
+      gParticles = []; gFloats = []; gAmbient = [];
+      for (let i = 0; i < 16; i++) gAmbient.push({ x: Math.random() * cw, y: Math.random() * ch * 0.8, r: 2 + Math.random() * 2.5, ph: Math.random() * Math.PI * 2 });
+
+      Object.assign(ambar, { mood: 'normal', moodTimer: 0, sx: 1, sy: 1, tilt: 0, spin: 0, invuln: 0, crouching: false, crouchTimer: 0, crouchHold: false, fastFallQueued: false, jumpBufferTimer: 0 });
+      if (saved && saved.ambar) {
+        Object.assign(ambar, { x: saved.ambar.x, targetX: saved.ambar.targetX, y: saved.ambar.y, vy: saved.ambar.vy || 0, jumpsLeft: saved.ambar.jumpsLeft ?? 2 });
+      } else if (type === 'sky') {
+        ambar.x = cw / 2; ambar.targetX = cw / 2; ambar.y = ch - 110; ambar.vy = -520;
+        skyCameraY = 0; skyPlats = [{ x: cw / 2 - 46, y: ch - 65, w: 92, h: 14, moving: false, fragile: false, hasSpring: false, shakeTimer: 0, falling: false }];
+        for (let py = ch - 150; py > -120; py -= 82) spawnSkyPlatform(py, py > ch - 220);
+        showControlHint('Arrastra o A/D • 3 Dorados = Modo Dorado x3', 3500);
+      } else if (type === 'rain') {
+        ambar.x = cw / 2; ambar.targetX = cw / 2; ambar.y = ch - 76;
+        showControlHint('Arrastra o A/D • Atrapa Imán y Escudo', 3500);
+      } else if (type === 'jump') {
+        ambar.x = cw * 0.24; ambar.y = ch - 92; ambar.vy = 0; ambar.jumpsLeft = 2;
+        showControlHint('Swipe ↑ Saltar • Swipe ↓ Agachar', 3500);
+      }
+      updatePhasePill(); updateCanvasHud(); saveActiveRun();
+    }
+
+    function executeJumpNow() {
+      ambar.crouching = false; ambar.crouchTimer = 0; ambar.crouchHold = false; ambar.fastFallQueued = false;
+      if (ambar.jumpsLeft > 0 || ambar.coyoteTimer > 0) {
+        const isDouble = ambar.jumpsLeft === 1 && ambar.coyoteTimer <= 0;
+        ambar.vy = isDouble ? -520 : -575;
+        ambar.jumpsLeft = isDouble ? 0 : 1; ambar.coyoteTimer = 0; ambar.jumpBufferTimer = 0;
+        ambar.sx = 0.84; ambar.sy = 1.22; ambar.mood = 'happy'; ambar.moodTimer = 0.28;
+        if (isDouble) ambar.spin = Math.PI * 2;
+        SFX.jump(isDouble); addBurst(ambar.x, ambar.y + 30, '#D9EFE1', 6);
+        return true;
+      }
+      return false;
+    }
+    function requestJump() { if (activeGame === 'jump' && !executeJumpNow()) ambar.jumpBufferTimer = 0.14; }
+    function requestSwipeDown(hold = false) {
+      if (activeGame !== 'jump') return;
+      SFX.crouch(); ambar.crouchHold = hold; ambar.crouchTimer = 0.65;
+      if (ambar.y < ch - 96) { ambar.vy = Math.max(ambar.vy, 940); ambar.fastFallQueued = true; }
+      else { ambar.crouching = true; }
+    }
+
+    function updateCanvasGame(dt) {
+      if (isPaused || (activeGame !== 'sky' && activeGame !== 'rain' && activeGame !== 'jump')) return;
+      const diff = DIFFICULTIES[state.difficulty], phaseMult = PHASES[gPhase].mult;
+      gElapsed += dt; autoSaveAccum += dt;
+      if (autoSaveAccum >= 1.5) { autoSaveAccum = 0; saveActiveRun(); }
+      if (gShake > 0) gShake = Math.max(0, gShake - dt * 28);
+      if (ambar.invuln > 0) ambar.invuln = Math.max(0, ambar.invuln - dt);
+      if (gMagnetTimer > 0) gMagnetTimer = Math.max(0, gMagnetTimer - dt);
+      if (skyGoldModeTimer > 0) {
+        skyGoldModeTimer = Math.max(0, skyGoldModeTimer - dt);
+        if (skyGoldModeTimer === 0) { skyGoldStreak = 0; updateSkyGoldHud(); }
+      }
+      const tr = PHASES[gPhase].bg;
+      for (let c = 0; c < 3; c++) gBgRgb[c] += (tr[c] - gBgRgb[c]) * Math.min(1, dt * 2.2);
+
+      if (!ambar.crouching) { ambar.sx += (1 - ambar.sx) * Math.min(1, dt * 11); ambar.sy += (1 - ambar.sy) * Math.min(1, dt * 11); }
+      else { ambar.sx += (1.30 - ambar.sx) * Math.min(1, dt * 18); ambar.sy += (0.52 - ambar.sy) * Math.min(1, dt * 18); }
+      if (ambar.moodTimer > 0 && (ambar.moodTimer -= dt) <= 0) ambar.mood = 'normal';
+
+      const speedScale = (1 + Math.min(gElapsed * 0.015, 1.4) + gPhase * 0.15) * diff.speed;
+
+      if (activeGame === 'sky') {
+        if (keys.left) ambar.targetX -= 440 * dt;
+        if (keys.right) ambar.targetX += 440 * dt;
+        if (ambar.targetX < -20) { ambar.targetX = cw + 15; ambar.x = cw + 15; }
+        if (ambar.targetX > cw + 20) { ambar.targetX = -15; ambar.x = -15; }
+        const prevX = ambar.x;
+        ambar.x += (ambar.targetX - ambar.x) * Math.min(1, dt * 16);
+        ambar.tilt = Math.max(-0.2, Math.min(0.2, ((ambar.x - prevX) / Math.max(dt, 0.001)) * 0.00045));
+        ambar.vy += 1150 * Math.min(1.35, 0.95 + gElapsed * 0.008) * dt;
+        ambar.y += ambar.vy * dt;
+
+        for (let i = skyPlats.length - 1; i >= 0; i--) {
+          const p = skyPlats[i];
+          if (p.moving && !p.falling) { p.x += p.vx * dt; if (p.x < 10 || p.x + p.w > cw - 10) p.vx *= -1; }
+          if (p.shakeTimer > 0 && !p.falling && (p.shakeTimer -= dt) <= 0) p.falling = true;
+          if (p.falling) p.y += 420 * dt;
+          if (!p.falling && ambar.vy > 0) {
+            const fy = ambar.y + 34;
+            if (fy >= p.y - 6 && fy <= p.y + 18 && ambar.x >= p.x - 16 && ambar.x <= p.x + p.w + 16) {
+              if (p.hasSpring) {
+                ambar.vy = -880; ambar.sx = 0.78; ambar.sy = 1.3; ambar.mood = 'happy'; ambar.moodTimer = 0.45;
+                SFX.spring(); addBurst(ambar.x, p.y, '#FFD15C', 10); addFloat(ambar.x, p.y - 16, '¡Resorte!', '#C98A1C');
+              } else {
+                ambar.vy = -610 * Math.min(1.22, 0.96 + gElapsed * 0.005); ambar.sx = 1.18; ambar.sy = 0.84;
+                SFX.jump(false); addBurst(ambar.x, p.y, '#D9EFE1', 5);
+                if (p.fragile && p.shakeTimer <= 0) p.shakeTimer = 0.9;
+              }
+            }
+          }
+        }
+
+        if (ambar.y < ch * 0.42) {
+          const shift = ch * 0.42 - ambar.y;
+          ambar.y = ch * 0.42; skyCameraY += shift;
+          skyPlats.forEach(p => p.y += shift); gItems.forEach(it => it.y += shift);
+          gParticles.forEach(pt => pt.y += shift); gFloats.forEach(fl => fl.y += shift);
+          const gain = Math.round(shift * 0.24 * phaseMult * (skyGoldModeTimer > 0 ? 3 : 1) * diff.mult);
+          if (gain > 0) { gScore += gain; checkCanvasMilestonesAndPhase(); updatePhasePill(); updateCanvasHud(); }
+        }
+
+        skyPlats = skyPlats.filter(p => p.y < ch + 60);
+        let highestY = ch; skyPlats.forEach(p => { if (p.y < highestY) highestY = p.y; });
+        while (highestY > -40) { highestY -= (72 + Math.random() * 22); spawnSkyPlatform(highestY, false); }
+
+        for (let i = gItems.length - 1; i >= 0; i--) {
+          const it = gItems[i];
+          if (it.y > ch + 40) { gItems.splice(i, 1); continue; }
+          if (Math.hypot(it.x - ambar.x, it.y - ambar.y) < 38) {
+            const gm = skyGoldModeTimer > 0 ? 3 : 1;
+            if (it.type === 'golden') {
+              const pts = Math.round(90 * phaseMult * gm * diff.mult);
+              gScore += pts; gCloversEarned += 5; SFX.golden(); addBurst(it.x, it.y, '#FFD15C', 10); addFloat(it.x, it.y - 10, `+${pts}`, '#C98A1C');
+              if (skyGoldModeTimer <= 0 && ++skyGoldStreak >= 3) { skyGoldModeTimer = 8.0; showBigMilestone('¡MODO DORADO x3!', false); }
+            } else {
+              skyGoldStreak = 0;
+              const pts = Math.round(30 * phaseMult * gm * diff.mult);
+              gScore += pts; gCloversEarned += 2; it.type === 'water' ? SFX.waterPlop() : SFX.clover(2);
+              addBurst(it.x, it.y, '#A8D5BA', 7); addFloat(it.x, it.y - 10, `+${pts}`, '#5A855C');
+            }
+            ambar.mood = 'happy'; ambar.moodTimer = 0.3; gItems.splice(i, 1);
+            checkCanvasMilestonesAndPhase(); updateCanvasHud();
+          }
+        }
+        if (ambar.y > ch + 55) { SFX.hazardHit(); finishGame('sky', gScore, gCloversEarned + Math.floor(gScore / 200), gPhase); return; }
+      }
+
+      else if (activeGame === 'jump') {
+        const groundY = ch - 92, runSpeed = Math.min(410, (215 + gElapsed * 3.5 + gPhase * 26) * diff.speed);
+        if (ambar.jumpBufferTimer > 0) ambar.jumpBufferTimer = Math.max(0, ambar.jumpBufferTimer - dt);
+        ambar.vy += 1560 * dt; ambar.y += ambar.vy * dt;
+        if (ambar.spin > 0) ambar.spin = Math.max(0, ambar.spin - dt * 13);
+
+        if (ambar.y >= groundY) {
+          if (ambar.vy > 120) { ambar.sx = 1.18; ambar.sy = 0.84; }
+          ambar.y = groundY; ambar.vy = 0; ambar.jumpsLeft = 2; ambar.coyoteTimer = 0.12; ambar.spin = 0;
+          if (ambar.fastFallQueued) { ambar.crouching = true; ambar.crouchTimer = 0.65; ambar.fastFallQueued = false; }
+          else if (ambar.jumpBufferTimer > 0) executeJumpNow();
+          ambar.tilt = ambar.crouching ? 0 : Math.sin(gElapsed * 14) * 0.06;
+        } else {
+          ambar.coyoteTimer = Math.max(0, ambar.coyoteTimer - dt);
+          ambar.tilt = ambar.spin > 0 ? -ambar.spin : ambar.vy * 0.0003;
+        }
+        if (ambar.crouching && !ambar.crouchHold && (ambar.crouchTimer -= dt) <= 0) ambar.crouching = false;
+
+        if (Math.floor(gElapsed * 10) > Math.floor((gElapsed - dt) * 10)) {
+          gScore += Math.round(5 * phaseMult * diff.mult); checkCanvasMilestonesAndPhase(); updateCanvasHud();
+        }
+
+        const minGap = Math.max(250, runSpeed * 0.92);
+        let rightmost = -999; gItems.forEach(it => { if (it.isHazard && it.x > rightmost) rightmost = it.x; });
+        if (rightmost < cw - minGap) {
+          const r = Math.random();
+          if (r < 0.16) {
+            gItems.push({ x: cw + 40, y: groundY + 28, type: 'pad', r: 20, isHazard: false });
+            gItems.push({ x: cw + 115, y: groundY - 120, type: 'clover4', r: 16, isHazard: false });
+          } else if (r < 0.48) {
+            const by = groundY - 26;
+            gItems.push({ x: cw + runSpeed * 0.6, y: by, baseY: by, type: 'bee', r: 13, t: 0, isHazard: true });
+          } else {
+            const pick = Math.random() < 0.55 ? 'mushroom' : 'log';
+            gItems.push({ x: cw + 40, y: groundY + 26, type: pick, r: 15, rot: 0, rotSpeed: pick === 'log' ? -3.0 : 0, isHazard: true });
+            if (Math.random() < 0.68) gItems.push({ x: cw + 40, y: groundY - 64, type: Math.random() < 0.45 ? 'clover4' : 'clover3', r: 15, isHazard: false });
+          }
+        }
+
+        const hitY = ambar.crouching ? ambar.y + 22 : ambar.y + 2, hitR = ambar.crouching ? 13 : 22;
+        for (let i = gItems.length - 1; i >= 0; i--) {
+          const it = gItems[i]; it.x -= runSpeed * dt;
+          if (it.rotSpeed) it.rot = (it.rot || 0) + it.rotSpeed * dt;
+          if (it.type === 'bee') { it.t += dt; it.y = it.baseY + Math.sin(it.t * 5) * 4; }
+          const dist = Math.hypot(it.x - ambar.x, it.y - hitY);
+          if (it.type === 'pad' && Math.hypot(it.x - ambar.x, it.y - (ambar.y + 12)) < 38 && ambar.vy >= 0) {
+            ambar.vy = -730; ambar.jumpsLeft = 1; ambar.sx = 0.8; ambar.sy = 1.28; ambar.mood = 'happy'; ambar.moodTimer = 0.4;
+            gScore += Math.round(50 * phaseMult * diff.mult); SFX.spring(); addBurst(it.x, it.y, '#A8D5BA', 8); addFloat(it.x, it.y - 20, '¡Boing!', '#5A855C');
+            gItems.splice(i, 1); updateCanvasHud(); continue;
+          }
+          if (!it.isHazard) {
+            if (dist < hitR + 22) {
+              gCombo++; const pts = Math.round((it.type === 'clover4' ? 90 : it.type === 'clover3' ? 45 : 25) * phaseMult * diff.mult);
+              gScore += pts; gCloversEarned += it.type === 'clover4' ? 4 : 2; ambar.mood = 'happy'; ambar.moodTimer = 0.3;
+              it.type === 'water' ? SFX.waterPlop() : SFX.clover(gCombo); addBurst(it.x, it.y, '#A8D5BA', 7); addFloat(it.x, it.y - 12, `+${pts}`, '#5A855C');
+              gItems.splice(i, 1); checkCanvasMilestonesAndPhase(); updateCanvasHud(); continue;
+            }
+          } else if (it.x <= cw + 8 && dist < hitR + it.r - 4) {
+            SFX.hazardHit(); gShake = 9; finishGame('jump', gScore, gCloversEarned + Math.floor(gElapsed / 4), gPhase); return;
+          }
+          if (it.x < -55) gItems.splice(i, 1);
+        }
+      }
+
+      else if (activeGame === 'rain') {
+        if (keys.left) ambar.targetX -= 420 * dt;
+        if (keys.right) ambar.targetX += 420 * dt;
+        ambar.targetX = Math.max(38, Math.min(cw - 38, ambar.targetX));
+        const prevX = ambar.x; ambar.x += (ambar.targetX - ambar.x) * Math.min(1, dt * 16);
+        ambar.tilt = Math.max(-0.18, Math.min(0.18, ((ambar.x - prevX) / Math.max(dt, 0.001)) * 0.0004));
+
+        if ((gSpawnTimer -= dt) <= 0) {
+          const x = 34 + Math.random() * (cw - 68), r = Math.random();
+          let type = 'water', vy = 165, rotSpeed = 0, sway = 0, rad = 16;
+          if (r < Math.min(0.42, 0.18 + gElapsed * 0.003)) {
+            const hr = Math.random();
+            if (gScore >= 700 && hr < 0.35) { type = 'stone'; vy = 265; }
+            else if (gScore >= 300 && hr < 0.68) { type = 'log'; vy = 190; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 2.0; rad = 18; }
+            else { type = 'darkcloud'; vy = 160; sway = 30; rad = 21; }
+          } else {
+            const br = Math.random();
+            if (br < 0.045) type = 'magnet';
+            else if (!gHasShield && br < 0.085) type = 'shield';
+            else if (gLives < 3 && br < 0.12) type = 'heart';
+            else if (br < 0.22) { type = 'golden'; vy = 225; rad = 17; }
+            else if (br < 0.44) { type = 'clover4'; vy = 180; }
+            else if (br < 0.72) { type = 'clover3'; vy = 170; rad = 15; }
+            if (gPhase >= 1 && Math.random() < 0.45) sway = 40;
+          }
+          gItems.push({ x, baseX: x, y: -26, vy: vy * speedScale, type, r: rad, rot: 0, rotSpeed, sway, t: Math.random() * 6 });
+          gSpawnTimer = Math.max(0.24, 0.76 - gElapsed * 0.0045 - gPhase * 0.08) * diff.spawn;
+        }
+
+        for (let i = gItems.length - 1; i >= 0; i--) {
+          const it = gItems[i]; it.t += dt; it.y += it.vy * dt; it.rot = (it.rot || 0) + (it.rotSpeed || 0) * dt;
+          if (it.sway > 0) it.x = Math.max(26, Math.min(cw - 26, it.baseX + Math.sin(it.t * 3) * it.sway));
+          const isGood = ['water','clover3','clover4','golden','heart','magnet','shield'].includes(it.type);
+          if (gMagnetTimer > 0 && isGood && it.y > 0) {
+            const dx = ambar.x - it.x, dy = ambar.y - it.y, d = Math.hypot(dx, dy);
+            if (d < 170 && d > 1) { it.x += (dx / d) * 320 * dt; it.y += (dy / d) * 260 * dt; }
+          }
+          if (Math.hypot(it.x - ambar.x, it.y - (ambar.y - 6)) < it.r + 28) {
+            if (isGood) {
+              gCombo++;
+              if (it.type === 'magnet') { gMagnetTimer = 5.0; SFX.magnetOn(); addFloat(it.x, it.y - 12, '¡Imán 5s!', '#D4627E'); }
+              else if (it.type === 'shield') { gHasShield = true; SFX.shieldPop(); addFloat(it.x, it.y - 12, '¡Escudo!', '#5A8CB3'); }
+              else if (it.type === 'heart') { gLives = Math.min(3, gLives + 1); SFX.golden(); addFloat(it.x, it.y - 10, '+1 Vida', '#D4627E'); }
+              else {
+                const tb = { water: [25, 1, '#5A8CB3'], clover3: [40, 2, '#5A855C'], clover4: [90, 4, '#437345'], golden: [220, 10, '#C98A1C'] };
+                const [rp, clv, col] = tb[it.type], pts = Math.round(rp * phaseMult * diff.mult);
+                gScore += pts; gCloversEarned += clv;
+                if (it.type === 'water') SFX.waterPlop(); else if (it.type === 'golden') SFX.golden(); else SFX.clover(gCombo);
+                addBurst(it.x, it.y, it.type === 'golden' ? '#FFD15C' : '#A8D5BA', 8); addFloat(it.x, it.y - 10, `+${pts}`, col);
+              }
+              ambar.mood = 'happy'; ambar.moodTimer = 0.32; ambar.sx = 1.16; ambar.sy = 0.86;
+              checkCanvasMilestonesAndPhase(); updateCanvasHud();
+            } else if (ambar.invuln <= 0) {
+              if (gHasShield) {
+                gHasShield = false; ambar.invuln = 1.0; SFX.shieldPop(); addBurst(ambar.x, ambar.y, '#B7DAF2', 10); addFloat(ambar.x, ambar.y - 20, '¡Bloqueado!', '#5A8CB3');
+              } else {
+                gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; ambar.mood = 'surprised'; ambar.moodTimer = 0.6;
+                SFX.hazardHit(); addBurst(it.x, it.y, '#8C8580', 9); addFloat(it.x, it.y - 10, '-1 Vida', '#A84848');
+                updateCanvasHud();
+                if (gLives <= 0) { gItems.splice(i, 1); finishGame('rain', gScore, gCloversEarned, gPhase); return; }
+              }
+            }
+            gItems.splice(i, 1); continue;
+          }
+          if (it.y > ch + 40) gItems.splice(i, 1);
+        }
+      }
+
+      for (let i = gParticles.length - 1; i >= 0; i--) { const p = gParticles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 180 * dt; if ((p.life -= dt) <= 0) gParticles.splice(i, 1); }
+      for (let i = gFloats.length - 1; i >= 0; i--) { const f = gFloats[i]; f.y -= 38 * dt; if ((f.life -= dt) <= 0) gFloats.splice(i, 1); }
+    }
+
+    function renderCanvasGame() {
+      if (activeGame !== 'sky' && activeGame !== 'rain' && activeGame !== 'jump') return;
+      gCtx.save();
+      if (gShake > 0) gCtx.translate((Math.random() - 0.5) * gShake, (Math.random() - 0.5) * gShake);
+      gCtx.fillStyle = `rgb(${Math.round(gBgRgb[0])},${Math.round(gBgRgb[1])},${Math.round(gBgRgb[2])})`;
+      gCtx.fillRect(0, 0, cw, ch);
+
+      if (gPhase === 2) {
+        gCtx.fillStyle = '#FFF3B8'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.5;
+        gCtx.beginPath(); gCtx.arc(cw - 54, 92, 17, 0.4, Math.PI * 1.7); gCtx.fill(); gCtx.stroke();
+        gAmbient.forEach(a => {
+          gCtx.fillStyle = `rgba(255,209,92,${0.35 + 0.55 * Math.abs(Math.sin(gElapsed * 2.4 + a.ph))})`;
+          gCtx.beginPath(); gCtx.arc((a.x + Math.sin(gElapsed + a.ph) * 14 + cw) % cw, a.y + Math.cos(gElapsed * 0.8 + a.ph) * 10, a.r + 2, 0, Math.PI * 2); gCtx.fill();
+        });
+      }
+
+      if (activeGame === 'jump' || activeGame === 'rain') {
+        gCtx.fillStyle = gPhase === 2 ? '#A6C29B' : '#D9EFE1'; gCtx.strokeStyle = gPhase === 2 ? '#87A67B' : '#A8D5BA'; gCtx.lineWidth = 3;
+        if (activeGame === 'jump') { gCtx.fillRect(0, ch - 52, cw, 56); gCtx.beginPath(); gCtx.moveTo(0, ch - 52); gCtx.lineTo(cw, ch - 52); gCtx.stroke(); }
+        else { gCtx.beginPath(); gCtx.ellipse(cw / 2, ch + 16, cw * 0.78, 70, 0, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke(); }
+      }
+
+      if (activeGame === 'sky') {
+        const mat = gScore >= 2000 ? 'cloud' : (gScore >= 800 ? 'glass' : 'wood');
+        skyPlats.forEach(p => {
+          gCtx.save(); gCtx.translate(p.x + (p.shakeTimer > 0 ? (Math.random() - 0.5) * 6 : 0), p.y);
+          gCtx.strokeStyle = INK; gCtx.lineWidth = 2.5;
+          if (mat === 'cloud') { gCtx.fillStyle = p.fragile ? '#EAE5DA' : '#FFF'; gCtx.beginPath(); gCtx.roundRect(0, 0, p.w, p.h + 4, 12); gCtx.fill(); gCtx.stroke(); }
+          else if (mat === 'glass') { gCtx.fillStyle = p.fragile ? 'rgba(244,151,169,0.55)' : 'rgba(183,218,242,0.72)'; gCtx.beginPath(); gCtx.roundRect(0, 0, p.w, p.h, 7); gCtx.fill(); gCtx.stroke(); }
+          else { gCtx.fillStyle = p.fragile ? '#D99B7E' : '#C79B71'; gCtx.beginPath(); gCtx.roundRect(0, 0, p.w, p.h, 6); gCtx.fill(); gCtx.stroke(); }
+          if (p.hasSpring) { gCtx.fillStyle = '#FFD15C'; gCtx.beginPath(); gCtx.roundRect(p.w / 2 - 12, -10, 24, 10, 4); gCtx.fill(); gCtx.stroke(); }
+          gCtx.restore();
+        });
+      }
+
+      if (gHasShield && activeGame === 'rain') {
+        gCtx.fillStyle = 'rgba(183,218,242,0.35)'; gCtx.strokeStyle = '#6FA8D1'; gCtx.lineWidth = 2.5;
+        gCtx.beginPath(); gCtx.arc(ambar.x, ambar.y, 44, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
+      }
+
+      if (!(ambar.invuln > 0 && Math.floor(ambar.invuln * 14) % 2 === 0)) {
+        drawAmbar(gCtx, ambar.x, ambar.crouching ? ambar.y + 19 : ambar.y, 0.92, state.equippedColor, state.equippedAcc, {
+          mood: ambar.mood, blink: blinkTimer > 3.6 && blinkTimer < 3.75, squashX: ambar.sx, squashY: ambar.sy, tilt: ambar.tilt
+        });
+      }
+
+      gItems.forEach(it => {
+        if (it.type === 'bee' && it.x > cw - 6) {
+          gCtx.save(); gCtx.translate(cw - 22, it.y);
+          gCtx.fillStyle = '#FFD15C'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.4;
+          gCtx.beginPath(); gCtx.arc(0, 0, 13, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
+          gCtx.fillStyle = INK; gCtx.font = '700 16px Fredoka, sans-serif'; gCtx.textAlign = 'center'; gCtx.fillText('!', 0, 5.5); gCtx.restore();
+          return;
+        }
+        if (it.type === 'water') drawWaterDrop(gCtx, it.x, it.y, 14);
+        else if (it.type === 'clover3') drawClover3(gCtx, it.x, it.y, 15);
+        else if (it.type === 'clover4') drawClover4(gCtx, it.x, it.y, 16, false, gPhase === 2);
+        else if (it.type === 'golden') drawClover4(gCtx, it.x, it.y, 18, true, true);
+        else if (it.type === 'magnet') drawMagnetDoodle(gCtx, it.x, it.y, 15);
+        else if (it.type === 'shield') drawShieldDoodle(gCtx, it.x, it.y, 15);
+        else if (it.type === 'heart') drawHeartDoodle(gCtx, it.x, it.y, 14);
+        else if (it.type === 'darkcloud') drawDarkCloud(gCtx, it.x, it.y, 20);
+        else if (it.type === 'log') drawLogDoodle(gCtx, it.x, it.y, 16, it.rot || 0);
+        else if (it.type === 'stone') drawStoneDoodle(gCtx, it.x, it.y, 16);
+        else if (it.type === 'mushroom') drawMushroom(gCtx, it.x, it.y, 17);
+        else if (it.type === 'bee') drawBee(gCtx, it.x, it.y, gElapsed);
+        else if (it.type === 'pad') drawLeafPad(gCtx, it.x, it.y);
+      });
+
+      gParticles.forEach(p => { gCtx.globalAlpha = Math.max(0, p.life / p.maxLife); gCtx.fillStyle = p.color; gCtx.strokeStyle = INK; gCtx.lineWidth = 1.5; gCtx.beginPath(); gCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke(); });
+      gFloats.forEach(f => { gCtx.globalAlpha = Math.max(0, f.life / f.maxLife); gCtx.font = '700 15px Fredoka, sans-serif'; gCtx.textAlign = 'center'; gCtx.fillStyle = f.color; gCtx.fillText(f.text, f.x, f.y); });
+      gCtx.globalAlpha = 1; gCtx.restore();
+    }
+
+    // Controles táctiles, mouse y teclado
+    let dragging = false, swipeStartY = 0, swipeStartTime = 0, swipeTriggered = false;
+    function onStart(x, y) {
+      if (activeGame === 'rain' || activeGame === 'sky') { dragging = true; ambar.targetX = x - gameCanvas.getBoundingClientRect().left; }
+      else if (activeGame === 'jump') { swipeStartY = y; swipeStartTime = performance.now(); swipeTriggered = false; }
+    }
+    function onMove(x, y) {
+      if (dragging && (activeGame === 'rain' || activeGame === 'sky')) ambar.targetX = x - gameCanvas.getBoundingClientRect().left;
+      else if (activeGame === 'jump' && !swipeTriggered) {
+        const dy = y - swipeStartY;
+        if (dy <= -24) { swipeTriggered = true; requestJump(); }
+        else if (dy >= 24) { swipeTriggered = true; requestSwipeDown(true); }
+      }
+    }
+    function onEnd() {
+      dragging = false;
+      if (activeGame === 'jump') {
+        if (!swipeTriggered && performance.now() - swipeStartTime < 230) requestJump();
+        ambar.crouchHold = false; swipeTriggered = false;
+      }
+    }
+
+    gameCanvas.addEventListener('touchstart', e => { e.preventDefault(); if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+    gameCanvas.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+    gameCanvas.addEventListener('touchend', e => { e.preventDefault(); onEnd(); }, { passive: false });
+    gameCanvas.addEventListener('touchcancel', e => { e.preventDefault(); onEnd(); }, { passive: false });
+    gameCanvas.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => { if (dragging || activeGame === 'jump') onMove(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', onEnd);
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && activeGame === 'jump') { e.preventDefault(); requestJump(); }
+      if ((e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') && activeGame === 'jump') { e.preventDefault(); requestSwipeDown(true); }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') ambar.crouchHold = false;
+    });
+
+    /* ==================== 6. MEMORIA PASTEL (BLINDADA) ==================== */
+    let memInterval = null, memFirst = null, memLock = false, memPreviewing = false;
+    let memSessionToken = 0, memTimeouts = [];
+    let memMatches = 0, memTotalPairs = 6, memScore = 0, memCombo = 0;
+    let memTimeLeft = 55, memLevel = 1, memBreezeTimer = 14, memMilestoneIdx = 0;
+
+    function clearMemoryTimers() {
+      if (memInterval) { clearInterval(memInterval); memInterval = null; }
+      memTimeouts.forEach(id => clearTimeout(id)); memTimeouts = [];
+    }
+    function scheduleMemTimeout(fn, ms) {
+      const tok = memSessionToken;
+      const id = setTimeout(() => { memTimeouts = memTimeouts.filter(t => t !== id); if (tok === memSessionToken && activeGame === 'memory') fn(); }, ms);
+      memTimeouts.push(id);
+    }
+
+    function startMemoryGame(saved = null) {
+      clearMemoryTimers(); memSessionToken++; activeGame = 'memory';
+      if (saved && saved.difficulty && DIFFICULTIES[saved.difficulty]) state.difficulty = saved.difficulty;
+      $('playHub').classList.add('hidden');
+      $('memoryGameStage').classList.remove('hidden'); $('memoryGameStage').classList.add('flex');
+
+      const diff = DIFFICULTIES[state.difficulty];
+      memLevel = saved ? Math.max(1, safeNum(saved.level, 1)) : 1;
+      memScore = saved ? safeNum(saved.score) : 0;
+      memCombo = saved ? safeNum(saved.combo) : 0;
+      memTimeLeft = saved ? Math.max(1, safeNum(saved.timeLeft, diff.memTime)) : diff.memTime;
+      memBreezeTimer = saved ? Math.max(3, safeNum(saved.breezeTimer, 14)) : 14;
+      memMilestoneIdx = saved ? safeNum(saved.nextMilestoneIdx) : 0;
+
+      setupMemoryLevel(saved && isValidMemoryDeck(saved.cards) ? saved.cards : null);
+
+      const tok = memSessionToken;
+      memInterval = setInterval(() => {
+        if (tok !== memSessionToken || activeGame !== 'memory' || isPaused || memPreviewing) return;
+        memTimeLeft--; $('memTimer').textContent = memTimeLeft;
+        if (memLevel >= 3 && !memLock && !memFirst && !memPreviewing && --memBreezeTimer <= 0) {
+          memBreezeTimer = memLevel >= 5 ? 10 : 13; triggerMemoryWindSwap();
+        }
+        saveActiveRun();
+        if (memTimeLeft <= 0) {
+          clearMemoryTimers();
+          finishGame('memory', memScore, Math.max(8, Math.floor(memScore / 18)), memLevel >= 4 ? 2 : (memLevel >= 2 ? 1 : 0));
+        }
+      }, 1000);
+    }
+
+    function setupMemoryLevel(restored = null) {
+      memTimeouts.forEach(id => clearTimeout(id)); memTimeouts = [];
+      const phaseIdx = memLevel >= 4 ? 2 : (memLevel >= 2 ? 1 : 0);
+      currentAmbientPhase = phaseIdx;
+      $('memoryGameStage').style.backgroundColor = phaseIdx === 0 ? '#FBF9F4' : (phaseIdx === 1 ? '#EEF5E8' : '#D7E4F3');
+      $('memLevelPill').textContent = `Nv ${memLevel}`;
+      $('memScore').textContent = memScore.toLocaleString('es-CL');
+      $('memTimer').textContent = memTimeLeft;
+
+      const pairs = memLevel === 1 ? 6 : (memLevel <= 3 ? 8 : 10);
+      memTotalPairs = pairs; memFirst = null;
+      let deck = [];
+      if (restored && restored.length === pairs * 2 && isValidMemoryDeck(restored)) {
+        deck = restored.map(c => ({ doodleId: c.doodleId, matched: !!c.matched }));
+        memMatches = deck.filter(c => c.matched).length / 2;
+      } else {
+        const chosen = [...DOODLE_KEYS].sort(() => Math.random() - 0.5).slice(0, pairs);
+        deck = [...chosen, ...chosen].sort(() => Math.random() - 0.5).map(id => ({ doodleId: id, matched: false }));
+        memMatches = 0;
+      }
+
+      const grid = $('memoryGrid');
+      grid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+      grid.innerHTML = '';
+      deck.forEach(item => {
+        const card = document.createElement('div');
+        card.className = `mem-card aspect-square ${item.matched ? 'matched' : (!restored ? 'flipped' : '')}`;
+        card.dataset.doodleId = item.doodleId;
+        card.innerHTML = `<div class="mem-card-inner"><div class="mem-face mem-front">${CARD_BACK_SVG}</div><div class="mem-face mem-back">${MEMORY_DOODLES[item.doodleId]}</div></div>`;
+        card.addEventListener('click', () => onMemoryCardClick(card));
+        grid.appendChild(card);
+      });
+
+      if (!restored) {
+        memLock = true; memPreviewing = true;
+        $('memComboBanner').textContent = '¡Memoriza los dibujos! (1.6s)';
+        scheduleMemTimeout(() => {
+          Array.from(grid.children).forEach(c => { if (!c.classList.contains('matched')) c.classList.remove('flipped'); });
+          memLock = false; memPreviewing = false;
+          $('memComboBanner').textContent = memLevel >= 3 ? '¡Atento! La brisa puede intercambiar cartas' : 'Encuentra los pares doodle';
+        }, 1600);
+      } else { memLock = false; memPreviewing = false; }
+    }
+
+    function triggerMemoryWindSwap() {
+      if (memLock || memPreviewing || memFirst) return;
+      const grid = $('memoryGrid');
+      const closed = Array.from(grid.children).filter(c => !c.classList.contains('flipped') && !c.classList.contains('matched'));
+      if (closed.length < 4) return;
+      const i1 = Math.floor(Math.random() * closed.length);
+      let i2 = Math.floor(Math.random() * closed.length);
+      while (i2 === i1) i2 = Math.floor(Math.random() * closed.length);
+      const c1 = closed[i1], c2 = closed[i2];
+      memLock = true; c1.classList.add('swapping'); c2.classList.add('swapping'); SFX.wind();
+      $('memComboBanner').textContent = '¡Brisa traviesa! 2 cartas cambiaron de lugar';
+      scheduleMemTimeout(() => {
+        const ph = document.createElement('div');
+        grid.insertBefore(ph, c1); grid.insertBefore(c1, c2); grid.insertBefore(c2, ph); grid.removeChild(ph);
+        c1.classList.remove('swapping'); c2.classList.remove('swapping'); memLock = false; saveActiveRun();
+      }, 320);
+    }
+
+    function onMemoryCardClick(card) {
+      if (memLock || memPreviewing || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      SFX.flip(); card.classList.add('flipped');
+      if (!memFirst) { memFirst = card; return; }
+      const firstCard = memFirst, diff = DIFFICULTIES[state.difficulty], pm = memLevel >= 4 ? 2 : (memLevel >= 2 ? 1.5 : 1);
+      if (firstCard.dataset.doodleId === card.dataset.doodleId) {
+        memCombo++; memMatches++;
+        const pts = Math.round((85 + (memCombo - 1) * 35) * pm * diff.mult);
+        memScore += pts; $('memScore').textContent = memScore.toLocaleString('es-CL');
+        $('memComboBanner').textContent = memCombo > 1 ? `¡Racha x${memCombo}! (+${pts})` : `¡Par encontrado! (+${pts})`;
+        firstCard.classList.add('matched'); card.classList.add('matched');
+        firstCard.classList.remove('flipped'); card.classList.remove('flipped');
+        memFirst = null; SFX.matchStreak(memCombo);
+        while (memMilestoneIdx < MILESTONES.length && memScore >= MILESTONES[memMilestoneIdx]) {
+          showBigMilestone(`¡${MILESTONES[memMilestoneIdx].toLocaleString('es-CL')} PTS!`, true); memMilestoneIdx++;
+        }
+        if (memMatches === memTotalPairs) {
+          memLock = true; const tb = Math.round(memTimeLeft * 25 * diff.mult);
+          memScore += tb; memLevel++; memTimeLeft += 24;
+          showBigMilestone(`¡NIVEL ${memLevel}! (+${tb})`, true);
+          scheduleMemTimeout(() => setupMemoryLevel(), 650);
+        }
+        saveActiveRun();
+      } else {
+        memCombo = 0; memLock = true;
+        scheduleMemTimeout(() => { firstCard.classList.remove('flipped'); card.classList.remove('flipped'); memFirst = null; memLock = false; SFX.error(); }, 520);
+      }
+    }
+
+    function returnToPlayHub(discardSave = false) {
+      if (discardSave) clearActiveRun(); else saveActiveRun();
+      activeGame = null; currentAmbientPhase = 0; memSessionToken++; clearMemoryTimers();
+      $('canvasGameStage').classList.add('hidden'); $('canvasGameStage').classList.remove('flex');
+      $('memoryGameStage').classList.add('hidden'); $('memoryGameStage').classList.remove('flex');
+      $('playHub').classList.remove('hidden');
+      checkResumeBanner(); renderHubAmbar();
+    }
+
+    /* ==================== 7. RESULTADOS Y DESBLOQUEOS (SIN ANTI-CASCADA) ==================== */
+    function calculateRank(score) {
+      if (score >= 120000) return { code: 'S+', title: 'Leyenda Pastel', tier: 4 };
+      if (score >= 55000)  return { code: 'S',  title: 'Suerte Pura', tier: 3 };
+      if (score >= 22000)  return { code: 'A',  title: '4 Hojas', tier: 2 };
+      if (score >= 8000)   return { code: 'B',  title: 'Trébol', tier: 1 };
+      return { code: 'C', title: 'Brote', tier: 0 };
+    }
+
+    let pendingUnlocks = [], currentRevealObj = null;
+    function evaluateAllSecrets() {
+      const unlocked = [];
+      COLORWAYS.forEach(cw => {
+        if (cw.isDefault || state.unlockedSecrets.includes(cw.id)) return;
+        const [c, t] = cw.progress(state);
+        if (c >= t) { state.unlockedSecrets.push(cw.id); unlocked.push({ kind: 'colorway', item: cw }); }
+      });
+      SECRET_ACCESSORIES.forEach(acc => {
+        if (state.unlockedAcc.includes(acc.id)) return;
+        const [c, t] = acc.progress(state);
+        if (c >= t) { state.unlockedAcc.push(acc.id); unlocked.push({ kind: 'accessory', item: acc }); }
+      });
+      return unlocked;
+    }
+
+    function getClosestSecretHint() {
+      let best = -1, txt = '¡Has revelado todos los colorways secretos!';
+      COLORWAYS.forEach(cw => {
+        if (cw.isDefault || state.unlockedSecrets.includes(cw.id)) return;
+        const [c, t] = cw.progress(state), r = Math.min(1, c / Math.max(1, t));
+        if (r > best) { best = r; txt = `Secreto cercano (${Math.round(r * 100)}%): ${cw.reqText}`; }
+      });
+      return txt;
+    }
+
+    function finishGame(gameId, finalScore, rawClovers, phaseReached = 0) {
+      activeGame = null; clearActiveRun(); memSessionToken++; clearMemoryTimers();
+      const diff = DIFFICULTIES[state.difficulty], totalClovers = Math.max(5, Math.round(rawClovers * diff.mult));
+      const isNewRecord = finalScore > state.bestScores[gameId] && finalScore > 0, rank = calculateRank(finalScore);
+      state.clovers += totalClovers; state.totalCloversEarned += totalClovers; state.totalScoreAccum += finalScore;
+      state.totalGamesPlayed++; if (state.difficulty === 'hard') state.hardGamesPlayed++;
+      if (isNewRecord) state.bestScores[gameId] = finalScore;
+      if (state.difficulty === 'hard' && finalScore > state.bestScoresHard[gameId]) state.bestScoresHard[gameId] = finalScore;
+
+      const unlockedNow = evaluateAllSecrets();
+      saveState(); updateGlobalUI();
+
+      const names = { sky: 'Salto al Cielo', rain: 'Lluvia de Tréboles', jump: 'Salto del Jardín', memory: 'Memoria Pastel' };
+      $('resGamePill').textContent = names[gameId];
+      $('resScore').textContent = finalScore.toLocaleString('es-CL');
+      $('resBest').textContent = state.bestScores[gameId].toLocaleString('es-CL');
+      $('resRankCode').textContent = rank.code; $('resRankTitle').textContent = rank.title;
+      $('resPhasePill').textContent = PHASES[phaseReached].name;
+      $('resClovers').textContent = `+${totalClovers} 🍀`;
+      $('resSecretHint').textContent = getClosestSecretHint();
+      $('resFooterChallenge').textContent = `Modo ${diff.label} • ¿Superas mi éxito?`;
+      $('newRecordStamp').classList.toggle('hidden', !isNewRecord);
+      $('resultAmbarSvgWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: rank.tier >= 2 ? 'happy' : 'dizzy' });
+
+      const m = $('resultModal'); m.dataset.lastGame = gameId; m.classList.remove('hidden'); m.classList.add('flex');
+      isNewRecord ? SFX.newRecord() : SFX.matchStreak(2);
+      if (unlockedNow.length > 0) { pendingUnlocks.push(...unlockedNow); setTimeout(showNextSecretModal, 420); }
+    }
+
+    function showNextSecretModal() {
+      if (!pendingUnlocks.length) return;
+      const obj = pendingUnlocks.shift(); currentRevealObj = obj;
+      const isCol = obj.kind === 'colorway';
+      $('secretRevealBadge').textContent = isCol ? '¡COLORWAY SECRETO REVELADO!' : '¡ACCESORIO SECRETO REVELADO!';
+      $('secretRevealName').textContent = obj.item.name; $('secretRevealReq').textContent = obj.item.reqText;
+      $('secretRevealSvgWrap').innerHTML = renderAmbarSVG(isCol ? obj.item.id : state.equippedColor, isCol ? state.equippedAcc : obj.item.id, { mood: 'happy' });
+      const m = $('secretUnlockModal'); m.classList.remove('hidden'); m.classList.add('flex');
+      SFX.secretUnlock();
+    }
+
+    /* ==================== 8. ARMARIO, LLAVEROS Y STICKERS ==================== */
+    let wardrobeBounce = 0, wardrobeHearts = [];
+    function renderWardrobe() {
+      const cw = getColorway(state.equippedColor), accObj = ALL_ACCESSORIES.find(a => a.id === state.equippedAcc) || ALL_ACCESSORIES[0];
+      $('wardrobeStatus').textContent = `${cw.name} • ${accObj.name}`;
+
+      const secGrid = $('secretAccessoryGrid'); secGrid.innerHTML = '';
+      $('secretAccCount').textContent = `${SECRET_ACCESSORIES.filter(a => state.unlockedAcc.includes(a.id)).length} / ${SECRET_ACCESSORIES.length}`;
+      SECRET_ACCESSORIES.forEach(acc => {
+        const unl = state.unlockedAcc.includes(acc.id), eq = state.equippedAcc === acc.id;
+        const [c, t] = acc.progress(state), pct = Math.min(100, Math.round((c / Math.max(1, t)) * 100));
+        const card = document.createElement('div');
+        card.className = `card-doodle p-3 flex flex-col items-center text-center ${eq ? 'bg-[#F4FAEE] ring-2 ring-[#7AA67C]' : unl ? 'bg-[#FFFDF5]' : 'bg-[#F6F4EF]'}`;
+        card.innerHTML = `<div class="w-14 h-14 rounded-2xl bg-[#FBF9F4] border-2 border-[#E3DBC7] flex items-center justify-center mb-1.5 p-1">${renderAmbarSVG(state.equippedColor, acc.id, { locked: !unl })}</div>
+          <span class="text-xs font-bold leading-tight mb-1">${unl ? acc.name : '???'}</span>
+          <p class="text-[10px] font-semibold text-[#7D685A] leading-tight mb-1.5">${acc.reqText}</p>`;
+        const btn = document.createElement('button'); btn.type = 'button';
+        if (eq) { btn.className = 'mt-auto w-full py-1 rounded-xl border-2 border-[#4A3B32] bg-[#D9EFE1] text-[10px] font-bold'; btn.textContent = 'Equipado ✓'; btn.disabled = true; }
+        else if (unl) { btn.className = 'mt-auto btn-doodle-sm w-full py-1 bg-white text-[10px] font-bold'; btn.textContent = 'Equipar'; btn.onclick = () => { state.equippedAcc = acc.id; saveState(); SFX.equip(); wardrobeBounce = 1; renderWardrobe(); renderHubAmbar(); renderStickerCanvas(); }; }
+        else { btn.className = 'mt-auto w-full py-1 rounded-xl border border-[#D6CFC2] bg-white text-[10px] font-bold text-[#9A9086]'; btn.textContent = `${pct}%`; btn.disabled = true; }
+        card.appendChild(btn); secGrid.appendChild(card);
+      });
+
+      const cont = $('shopAccessoryContainer'); cont.innerHTML = '';
+      $('shopAccCount').textContent = `${ALL_SHOP_ACCESSORIES.filter(a => state.unlockedAcc.includes(a.id)).length} / ${ALL_SHOP_ACCESSORIES.length}`;
+      ACCESSORY_SHOP_TIERS.forEach(group => {
+        const sec = document.createElement('div'); sec.innerHTML = `<h4 class="text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-1.5 px-1">Nivel ${group.tier}</h4>`;
+        const grid = document.createElement('div'); grid.className = 'grid grid-cols-2 gap-2.5';
+        group.items.forEach(acc => {
+          const unl = state.unlockedAcc.includes(acc.id), eq = state.equippedAcc === acc.id;
+          const card = document.createElement('div');
+          card.className = `card-doodle p-3 flex flex-col items-center text-center ${eq ? 'bg-[#F4FAEE] ring-2 ring-[#7AA67C]' : 'bg-white'}`;
+          card.innerHTML = `<div class="w-14 h-14 rounded-2xl bg-[#FBF9F4] border-2 border-[#E3DBC7] flex items-center justify-center mb-1.5 p-1">${renderAmbarSVG(state.equippedColor, acc.id)}</div><span class="text-xs font-bold leading-tight mb-2">${acc.name}</span>`;
+          const btn = document.createElement('button'); btn.type = 'button';
+          if (eq) { btn.className = 'w-full py-1.5 rounded-xl border-2 border-[#4A3B32] bg-[#D9EFE1] text-[11px] font-bold'; btn.textContent = 'Equipado ✓'; btn.disabled = true; }
+          else if (unl) { btn.className = 'btn-doodle-sm w-full py-1.5 bg-white text-[11px] font-bold'; btn.textContent = 'Equipar'; btn.onclick = () => { state.equippedAcc = acc.id; saveState(); SFX.equip(); wardrobeBounce = 1; renderWardrobe(); renderHubAmbar(); renderStickerCanvas(); }; }
+          else {
+            btn.className = 'btn-doodle-sm w-full py-1.5 bg-[#FFD15C] text-[11px] font-bold'; btn.textContent = `${acc.price.toLocaleString('es-CL')} 🍀`;
+            btn.onclick = () => {
+              if (state.clovers < acc.price) { SFX.error(); showToast(`Necesitas ${acc.price.toLocaleString('es-CL')} 🍀`); return; }
+              state.clovers -= acc.price; state.unlockedAcc.push(acc.id); state.equippedAcc = acc.id;
+              saveState(); updateGlobalUI(); SFX.equip(); wardrobeBounce = 1; renderWardrobe(); renderHubAmbar(); renderStickerCanvas(); showToast(`¡${acc.name} desbloqueado!`);
+            };
+          }
+          card.appendChild(btn); grid.appendChild(card);
+        });
+        sec.appendChild(grid); cont.appendChild(sec);
+      });
+    }
+
+    function animateWardrobeCanvas(dt) {
+      const c = $('wardrobeCanvas');
+      if (!c || $('tab-wardrobe').classList.contains('hidden')) return;
+      const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+      if (wardrobeBounce > 0) wardrobeBounce = Math.max(0, wardrobeBounce - dt * 3.2);
+      const br = Math.sin(performance.now() * 0.004) * 0.03;
+      drawAmbar(ctx, 130, 142 - wardrobeBounce * 14, 1.92, state.equippedColor, state.equippedAcc, {
+        mood: wardrobeBounce > 0.2 ? 'happy' : 'normal', blink: blinkTimer > 3.6 && blinkTimer < 3.75,
+        squashX: 1 + wardrobeBounce * 0.16 - br, squashY: 1 - wardrobeBounce * 0.12 + br
+      });
+      for (let i = wardrobeHearts.length - 1; i >= 0; i--) {
+        const h = wardrobeHearts[i]; h.y += h.vy * dt; h.life -= dt;
+        ctx.globalAlpha = Math.max(0, h.life); drawHeartDoodle(ctx, h.x, h.y, 7);
+        if (h.life <= 0) wardrobeHearts.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function renderKeychains() {
+      const wrap = $('secretKeychainLanes'); wrap.innerHTML = '';
+      $('secretKeychainCount').textContent = `${state.unlockedSecrets.length} / ${COLORWAYS.length}`;
+      [...new Set(COLORWAYS.map(c => c.group))].forEach(groupName => {
+        const sec = document.createElement('div'); sec.innerHTML = `<h3 class="text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-2 px-1">${groupName}</h3>`;
+        const grid = document.createElement('div'); grid.className = 'grid grid-cols-2 gap-3';
+        COLORWAYS.filter(c => c.group === groupName).forEach(cw => {
+          const unl = state.unlockedSecrets.includes(cw.id), eq = state.equippedColor === cw.id;
+          const [c, t] = cw.progress(state), pct = Math.min(100, Math.round((c / Math.max(1, t)) * 100));
+          const card = document.createElement('div');
+          card.className = `card-doodle p-3 flex flex-col items-center text-center ${eq ? 'bg-[#F4FAEE] ring-2 ring-[#7AA67C]' : unl ? 'bg-[#FFFDF5]' : 'bg-[#F6F4EF]'} ${unl ? 'cursor-pointer' : ''}`;
+          card.innerHTML = `<svg width="24" height="20" viewBox="0 0 26 22" class="-mt-1 mb-0.5"><ellipse cx="13" cy="7" rx="5" ry="6" fill="none" stroke="${unl ? '#D9A84E' : '#BDB6AC'}" stroke-width="2.2" stroke-dasharray="2.5 2"/><circle cx="13" cy="16" r="2.6" fill="none" stroke="${unl ? '#D9A84E' : '#BDB6AC'}" stroke-width="2"/></svg>
+            <div class="keychain-acrylic w-20 h-20 flex items-center justify-center mb-1.5 p-1">${renderAmbarSVG(cw.id, 'none', { locked: !unl })}</div>
+            <h4 class="font-bold text-xs mb-1">${unl ? cw.name : '???'}</h4>
+            <p class="text-[10px] font-semibold text-[#7D685A] leading-tight mb-1.5">${cw.reqText}</p>
+            ${!unl ? `<div class="w-full bg-[#E6E0D5] h-1.5 rounded-full overflow-hidden mb-2"><div class="bg-[#A8D5BA] h-full rounded-full" style="width:${pct}%"></div></div>` : ''}
+            <span class="mt-auto text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${eq ? 'bg-[#D9EFE1] border-[#4A3B32]' : unl ? 'bg-[#FDF4D3] border-[#4A3B32]' : 'bg-white border-[#D6CFC2] text-[#9A9086]'}">${eq ? 'Equipado ✓' : unl ? 'Tocar para usar' : `${pct}%`}</span>`;
+          if (unl && !eq) card.addEventListener('click', () => { state.equippedColor = cw.id; saveState(); SFX.equip(); renderKeychains(); renderWardrobe(); renderHubAmbar(); renderStickerCanvas(); showToast(`¡${cw.name} equipado!`); });
+          grid.appendChild(card);
+        });
+        sec.appendChild(grid); wrap.appendChild(sec);
+      });
+    }
+
+    const STICKER_MOODS = [{ id: 'happy', label: 'Feliz' }, { id: 'normal', label: 'Tierna' }, { id: 'surprised', label: 'Sorpresa' }, { id: 'dizzy', label: 'Mareada' }];
+    const STICKER_BGS = [{ id: 'transparent', color: 'transparent' }, { id: 'cream', color: '#FBF9F4' }, { id: 'sage', color: '#D9EFE1' }, { id: 'blue', color: '#E3F2FC' }, { id: 'pink', color: '#FCE8EE' }, { id: 'yellow', color: '#FDF4D3' }];
+    let stickerMood = 'happy', stickerBg = '#FBF9F4';
+
+    function initStickerControls() {
+      const mWrap = $('stickerMoodBtns'); mWrap.innerHTML = '';
+      STICKER_MOODS.forEach(m => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = `py-1.5 rounded-xl border-2 text-[11px] font-bold ${m.id === stickerMood ? 'bg-[#D9EFE1] border-[#4A3B32]' : 'bg-white border-[#DFD7C6]'}`;
+        b.textContent = m.label; b.onclick = () => { stickerMood = m.id; SFX.click(); initStickerControls(); renderStickerCanvas(); };
+        mWrap.appendChild(b);
+      });
+      const bWrap = $('stickerBgBtns'); bWrap.innerHTML = '';
+      STICKER_BGS.forEach(bg => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = `w-9 h-9 rounded-full border-2 ${bg.color === stickerBg ? 'border-[#4A3B32] scale-110 shadow-[0_2px_0_#4A3B32]' : 'border-[#CFC6B8]'} ${bg.id === 'transparent' ? 'checker-bg' : ''}`;
+        if (bg.id !== 'transparent') b.style.backgroundColor = bg.color;
+        b.onclick = () => { stickerBg = bg.color; SFX.click(); initStickerControls(); renderStickerCanvas(); };
+        bWrap.appendChild(b);
+      });
+    }
+
+    function renderStickerCanvas() {
+      const c = $('stickerCanvas'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      if (stickerBg !== 'transparent') {
+        ctx.fillStyle = stickerBg; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(74,59,50,0.14)'; ctx.lineWidth = 7; ctx.setLineDash([16, 14]); ctx.strokeRect(32, 32, W - 64, H - 64); ctx.setLineDash([]);
+      }
+      drawClover4(ctx, 130, 145, 24, false); drawClover4(ctx, W - 130, 175, 20, true);
+      drawWaterDrop(ctx, 135, H - 200, 18); drawClover4(ctx, W - 130, H - 190, 22, false);
+      ctx.fillStyle = INK; ctx.font = '700 34px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TOMUGO', W / 2, 102);
+      drawAmbar(ctx, W / 2, H / 2 - 12, 3.55, state.equippedColor, state.equippedAcc, { mood: stickerMood });
+      const phrase = $('stickerPhraseInput').value.trim();
+      if (phrase) { ctx.fillStyle = INK; ctx.font = '700 40px Fredoka, sans-serif'; ctx.fillText(phrase, W / 2, H - 95); }
+    }
+
+    /* ==================== 9. EVENTOS UI, NAVEGACIÓN Y BUCLE PRINCIPAL ==================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = $('toastBox'); $('toastInner').textContent = msg; box.classList.remove('opacity-0');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2300);
+    }
+
+    function updateGlobalUI() {
+      $('globalClovers').textContent = state.clovers.toLocaleString('es-CL');
+      ['sky', 'rain', 'jump', 'memory'].forEach(k => { $(`best-${k}`).textContent = state.bestScores[k].toLocaleString('es-CL'); });
+      $('sfxToggleBtn').textContent = state.sfxOn ? '🔊' : '🔇';
+      $('sfxToggleBtn').classList.toggle('bg-[#D9EFE1]', state.sfxOn); $('sfxToggleBtn').classList.toggle('bg-white', !state.sfxOn);
+      $('bgmToggleBtn').classList.toggle('bg-[#D9EFE1]', state.bgmOn); $('bgmToggleBtn').classList.toggle('bg-white', !state.bgmOn);
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        const act = b.dataset.diff === state.difficulty;
+        b.classList.toggle('bg-[#D9EFE1]', act); b.classList.toggle('bg-white', !act);
+      });
+    }
+
+    function renderHubAmbar() { $('hubAmbarSvgWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'happy' }); }
+
+    function switchTab(tab) {
+      SFX.click();
+      if (activeGame) returnToPlayHub(false);
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      $(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'play') { checkResumeBanner(); renderHubAmbar(); }
+      if (tab === 'wardrobe') renderWardrobe();
+      if (tab === 'keychains') renderKeychains();
+      if (tab === 'stickers') renderStickerCanvas();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => { state.difficulty = b.dataset.diff; saveState(); SFX.click(); updateGlobalUI(); }));
+    document.querySelectorAll('.launch-game-btn').forEach(b => b.addEventListener('click', () => {
+      SFX.click(); clearActiveRun();
+      if (b.dataset.game === 'memory') startMemoryGame(); else startCanvasGame(b.dataset.game);
+    }));
+    $('resumeContinueBtn').addEventListener('click', () => {
+      SFX.click(); const s = getSavedRun(); if (!s) { checkResumeBanner(); return; }
+      if (s.gameId === 'memory') startMemoryGame(s); else startCanvasGame(s.gameId, s);
+    });
+    $('resumeDiscardBtn').addEventListener('click', () => { SFX.click(); clearActiveRun(); });
+    $('exitCanvasGameBtn').addEventListener('click', () => { SFX.click(); returnToPlayHub(false); });
+    $('exitMemoryBtn').addEventListener('click', () => { SFX.click(); returnToPlayHub(false); });
+
+    $('resReplayBtn').addEventListener('click', () => {
+      SFX.click(); const g = $('resultModal').dataset.lastGame;
+      $('resultModal').classList.add('hidden'); $('resultModal').classList.remove('flex');
+      if (g === 'memory') startMemoryGame(); else startCanvasGame(g);
+    });
+    $('resHubBtn').addEventListener('click', () => {
+      SFX.click(); $('resultModal').classList.add('hidden'); $('resultModal').classList.remove('flex');
+      returnToPlayHub(true);
+    });
+
+    $('equipSecretBtn').addEventListener('click', () => {
+      if (currentRevealObj) {
+        if (currentRevealObj.kind === 'colorway') state.equippedColor = currentRevealObj.item.id;
+        else state.equippedAcc = currentRevealObj.item.id;
+        saveState(); SFX.equip(); renderKeychains(); renderWardrobe(); renderHubAmbar(); renderStickerCanvas();
+      }
+      $('secretUnlockModal').classList.add('hidden'); $('secretUnlockModal').classList.remove('flex');
+      if (pendingUnlocks.length) setTimeout(showNextSecretModal, 240);
+    });
+    $('closeSecretModalBtn').addEventListener('click', () => {
+      SFX.click(); $('secretUnlockModal').classList.add('hidden'); $('secretUnlockModal').classList.remove('flex');
+      renderKeychains(); renderWardrobe();
+      if (pendingUnlocks.length) setTimeout(showNextSecretModal, 240);
+    });
+
+    $('wardrobeStage').addEventListener('click', () => {
+      wardrobeBounce = 1; SFX.cuteBoop();
+      for (let i = 0; i < 4; i++) wardrobeHearts.push({ x: 130 + (Math.random() - 0.5) * 60, y: 110, vy: -45 - Math.random() * 30, life: 0.9 });
+    });
+    $('stickerPhraseInput').addEventListener('input', renderStickerCanvas);
+    document.querySelectorAll('.preset-phrase').forEach(btn => btn.addEventListener('click', () => { $('stickerPhraseInput').value = btn.textContent; SFX.click(); renderStickerCanvas(); }));
+    $('downloadStickerBtn').addEventListener('click', () => {
+      renderStickerCanvas();
+      const fileName = `TOMUGO-Ambar-${state.equippedColor}.png`;
+      const fallbackDownload = () => {
+        const a = document.createElement('a');
+        a.download = fileName; a.href = $('stickerCanvas').toDataURL('image/png'); a.click();
+        SFX.secretUnlock(); showToast('¡Sticker PNG 800×800 descargado!');
+      };
+      const isTouch = window.matchMedia('(pointer: coarse)').matches;
+      if (!isTouch || !navigator.canShare || !window.File) { fallbackDownload(); return; }
+      $('stickerCanvas').toBlob(blob => {
+        if (!blob) { fallbackDownload(); return; }
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (!navigator.canShare({ files: [file] })) { fallbackDownload(); return; }
+        navigator.share({ files: [file], title: 'Sticker TOMUGO' })
+          .then(() => { SFX.secretUnlock(); showToast('¡Sticker listo para guardar o enviar!'); })
+          .catch(err => { if (err && err.name !== 'AbortError') fallbackDownload(); });
+      }, 'image/png');
+    });
+
+    $('sfxToggleBtn').addEventListener('click', () => { state.sfxOn = !state.sfxOn; saveState(); updateGlobalUI(); if (state.sfxOn) SFX.click(); });
+    $('bgmToggleBtn').addEventListener('click', () => {
+      state.bgmOn = !state.bgmOn; saveState(); updateGlobalUI();
+      if (state.bgmOn) { startBGM(); showToast('Melodía Lo-Fi activada'); } else { stopBGM(); showToast('Melodía pausada'); }
+    });
+
+    function mainLoop(ts) {
+      const dt = isPaused ? 0 : (Math.min((ts - lastTs) / 1000, 0.05) || 0.016);
+      lastTs = ts;
+      if (!isPaused) {
+        blinkTimer = (blinkTimer + dt) % 4.0;
+        updateCanvasGame(dt);
+        renderCanvasGame();
+        animateWardrobeCanvas(dt);
+      }
+      rafId = requestAnimationFrame(mainLoop);
+    }
+
+    function startMainLoop() {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener('resize', resizeGameCanvas);
+    loadState();
+    updateGlobalUI();
+    checkResumeBanner();
+    renderHubAmbar();
+    renderWardrobe();
+    renderKeychains();
+    initStickerControls();
+    renderStickerCanvas();
+    startMainLoop();
+  }
+
+  document.addEventListener('DOMContentLoaded', initApp);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+  </script>
+</body>
+</html>
