@@ -1,6 +1,6 @@
 # TOMUGO: Jardín del Éxito
 
-Juego de Ámbar con 4 minijuegos (Salto al Cielo, Salto del Jardín, Lluvia de Tréboles y Memoria Pastel), armario de accesorios, colección de llaveros y estudio de stickers.
+Juego de Ámbar con 4 minijuegos (Salto al Cielo, Salto del Jardín, Lluvia de Tréboles y Memoria Pastel), armario de accesorios y colección de llaveros.
 
 Es una app web instalable (PWA): ábrela en el teléfono y elige "Agregar a pantalla de inicio" (iPhone: botón Compartir; Android: menú ⋮ o el aviso "Instalar app"). Funciona sin conexión después de la primera visita, y el progreso se guarda en el propio dispositivo.
 
