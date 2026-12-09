@@ -235,6 +235,17 @@
       100% { transform: rotate(-7deg) scale(1); opacity: 1; }
     }
     .record-stamp { animation: recordStamp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    /* Menos movimiento: animaciones casi instantáneas */
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+    @keyframes plantSway {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2deg); }
+    }
+    .plant-sway { transform-origin: 50% 100%; animation: plantSway 3.2s ease-in-out infinite; }
+    .plant-ready { animation: plantSway 1.1s ease-in-out infinite; }
   </style>
 </head>
 <body>
@@ -263,8 +274,9 @@
           <span class="text-sm">🍀</span>
           <span id="globalClovers" class="font-bold text-sm text-[#4A3B32]">0</span>
         </div>
-        <button id="bgmToggleBtn" type="button" class="btn-doodle-sm bg-white w-9 h-9 flex items-center justify-center text-sm" title="Música ambiental Lo-Fi">🎵</button>
-        <button id="sfxToggleBtn" type="button" class="btn-doodle-sm bg-[#D9EFE1] w-9 h-9 flex items-center justify-center text-sm" title="Efectos de sonido">🔊</button>
+        <button id="bgmToggleBtn" type="button" class="btn-doodle-sm bg-white w-9 h-9 flex items-center justify-center text-sm" title="Música ambiental Lo-Fi" aria-label="Música ambiental" aria-pressed="false">🎵</button>
+        <button id="sfxToggleBtn" type="button" class="btn-doodle-sm bg-[#D9EFE1] w-9 h-9 flex items-center justify-center text-sm" title="Efectos de sonido" aria-label="Efectos de sonido" aria-pressed="true">🔊</button>
+        <button id="settingsBtn" type="button" class="btn-doodle-sm bg-white w-9 h-9 flex items-center justify-center text-sm" title="Ajustes, estadísticas y respaldo" aria-label="Ajustes, estadísticas y respaldo">⚙️</button>
       </div>
     </header>
 
@@ -291,6 +303,32 @@
               <h2 class="font-bold text-base leading-tight">¡A conquistar el éxito!</h2>
               <p class="text-xs text-[#7D685A] font-semibold mt-0.5">34 colorways secretos separados por modo de dificultad</p>
             </div>
+          </div>
+          <!-- Próximo desbloqueo -->
+          <div id="nextUnlockCard" class="card-doodle p-3 mb-3.5 bg-white">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#8A7566]">Tu próximo desbloqueo</span>
+              <span id="nextUnlockPct" class="text-[10px] font-bold bg-[#FFF6D6] border border-[#4A3B32] rounded-full px-2 py-0.5">0%</span>
+            </div>
+            <p id="nextUnlockName" class="text-sm font-bold leading-tight">—</p>
+            <p id="nextUnlockReq" class="text-[11px] text-[#7D685A] font-semibold leading-snug mb-1.5"></p>
+            <div class="h-2.5 bg-[#F1ECE1] border-2 border-[#4A3B32] rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del próximo desbloqueo" aria-valuemin="0" aria-valuemax="100">
+              <div id="nextUnlockBar" class="h-full bg-[#A8D5BA] transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+          <!-- Aviso del jardín -->
+          <button id="gardenReadyCard" type="button" class="hidden w-full card-doodle p-3 mb-3.5 bg-[#FFF6D6] text-left items-center gap-2.5">
+            <span class="text-2xl leading-none">🌻</span>
+            <span class="text-xs font-bold"><span id="gardenReadyText">Tienes plantas listas para cosechar</span> <span class="text-[#4D805A]">Ir al jardín →</span></span>
+          </button>
+          <!-- Misiones del día -->
+          <div class="card-doodle p-3 mb-3.5 bg-white">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#8A7566]">Misiones del día</span>
+              <span id="streakPill" class="text-[10px] font-bold bg-[#D9EFE1] border border-[#4A3B32] rounded-full px-2 py-0.5">🔥 Racha 0</span>
+            </div>
+            <div id="missionList" class="space-y-1.5"></div>
+            <p id="missionBonusNote" class="text-[10px] font-bold text-center text-[#7D685A] mt-2">Completa las 3 para un bonus de +100 🍀</p>
           </div>
 
           <!-- Selector Dificultad -->
@@ -376,7 +414,10 @@
         <div id="canvasGameStage" class="hidden absolute inset-0 flex-col">
           <div class="absolute top-3 left-3 right-3 z-10 flex items-start justify-between pointer-events-none">
             <div class="flex flex-col gap-1.5">
-              <button id="exitCanvasGameBtn" type="button" class="pointer-events-auto btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+              <div class="flex gap-1.5">
+                <button id="exitCanvasGameBtn" type="button" class="pointer-events-auto btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+                <button id="pauseCanvasBtn" type="button" class="pause-btn pointer-events-auto btn-doodle-sm bg-white px-2 py-1 text-xs font-bold" aria-label="Pausar">⏸</button>
+              </div>
               <div id="canvasPhasePill" class="bg-white/95 border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5 text-[10px] font-bold text-center">Mañana</div>
             </div>
 
@@ -408,7 +449,10 @@
         <!-- ESCENARIO MEMORIA PASTEL -->
         <div id="memoryGameStage" class="hidden absolute inset-0 flex-col p-3.5 overflow-hidden transition-colors duration-700 bg-[#FBF9F4]">
           <div class="flex items-center justify-between mb-1.5 shrink-0">
-            <button id="exitMemoryBtn" type="button" class="btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+            <div class="flex gap-1.5">
+              <button id="exitMemoryBtn" type="button" class="btn-doodle-sm bg-white px-2.5 py-1 text-xs font-bold">← Salir</button>
+              <button id="pauseMemoryBtn" type="button" class="pause-btn btn-doodle-sm bg-white px-2 py-1 text-xs font-bold" aria-label="Pausar">⏸</button>
+            </div>
             <div class="bg-white border-2 border-[#4A3B32] rounded-2xl px-3.5 py-0.5 text-center shadow-[0_2px_0_#4A3B32]">
               <span class="block text-[8px] font-bold text-[#8A7566] leading-none">PUNTOS</span>
               <span id="memScore" class="text-lg font-bold leading-tight">0</span>
@@ -426,6 +470,38 @@
           </div>
 
           <div id="memoryGrid" class="flex-1 min-h-0 grid gap-2 content-center"></div>
+        </div>
+        <!-- PAUSA -->
+        <div id="pauseOverlay" class="hidden absolute inset-0 z-30 bg-[#4A3B32]/45 backdrop-blur-[2px] flex-col items-center justify-center p-6">
+          <div class="card-doodle p-5 w-full max-w-[280px] text-center bg-[#FFFDF7] animate-pop">
+            <div id="pauseAmbarWrap" class="w-20 h-20 mx-auto mb-1"></div>
+            <h3 class="text-lg font-bold">En pausa</h3>
+            <p class="text-[11px] font-semibold text-[#7D685A] mb-3">Ámbar te espera tomando té 🍵</p>
+            <button id="resumePauseBtn" type="button" class="btn-doodle w-full py-2.5 bg-[#A8D5BA] font-bold text-sm mb-2">Continuar</button>
+            <button id="exitPauseBtn" type="button" class="btn-doodle w-full py-2 bg-white font-bold text-xs">Salir (se guarda la partida)</button>
+          </div>
+        </div>
+      </section>
+      <!-- ==================== PESTAÑA JARDÍN ==================== -->
+      <section id="tab-garden" class="tab-panel hidden absolute inset-0 scroll-area p-4 pb-6">
+        <div class="card-doodle p-3.5 mb-3.5 bg-gradient-to-b from-[#EAF5E4] to-[#FFFFFF] flex items-center gap-3">
+          <div id="gardenAmbarWrap" class="w-16 h-16 shrink-0 bg-white border-2 border-[#4A3B32] rounded-2xl flex items-center justify-center p-1"></div>
+          <div class="min-w-0">
+            <h2 class="font-bold text-base leading-tight">Jardín de Ámbar</h2>
+            <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">Siembra con tréboles, vuelve cuando crezcan y cosecha más tréboles. Las plantas crecen aunque la app esté cerrada.</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mb-2 px-1">
+          <h3 class="font-bold text-sm">Maceteros</h3>
+          <span id="gardenHarvestCount" class="text-[11px] font-bold bg-white border-2 border-[#4A3B32] rounded-full px-2.5 py-0.5">0 cosechas</span>
+        </div>
+        <div id="gardenPlots" class="grid grid-cols-3 gap-2.5 mb-4"></div>
+        <div id="seedPicker" class="hidden card-doodle p-3 bg-white">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-sm">¿Qué siembras?</h3>
+            <button id="seedPickerClose" type="button" class="btn-doodle-sm bg-white px-2 py-0.5 text-xs font-bold" aria-label="Cerrar">✕</button>
+          </div>
+          <div id="seedList" class="space-y-2"></div>
         </div>
       </section>
 
@@ -501,11 +577,16 @@
       </section>
     </main>
 
-    <!-- ==================== NAVEGACIÓN FIJA (4 PESTAÑAS) ==================== -->
-    <nav id="bottomNav" class="nav-bar px-3 pt-2.5 bg-[#FBF9F4] border-t-2 border-[#E8E2D4] grid grid-cols-4 gap-2 shrink-0 z-20">
+    <!-- ==================== NAVEGACIÓN FIJA (5 PESTAÑAS) ==================== -->
+    <nav id="bottomNav" class="nav-bar px-3 pt-2.5 bg-[#FBF9F4] border-t-2 border-[#E8E2D4] grid grid-cols-5 gap-1.5 shrink-0 z-20">
       <button type="button" data-tab="play" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
         <span class="text-lg leading-none">🍀</span>
         <span class="text-[11px] font-bold mt-1">Jugar</span>
+      </button>
+      <button type="button" data-tab="garden" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
+        <span class="text-lg leading-none">🌱</span>
+        <span class="text-[11px] font-bold mt-1">Jardín</span>
+        <span id="gardenNavDot" class="hidden absolute top-0.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#F29A9A] border border-[#4A3B32]"></span>
       </button>
       <button type="button" data-tab="wardrobe" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
         <span class="text-lg leading-none">🎀</span>
@@ -555,6 +636,7 @@
           <span id="resClovers" class="text-[#4D805A]">+0 🍀</span>
         </div>
 
+        <p id="resMissionNote" class="hidden text-[10px] font-bold text-center text-[#4D805A] bg-[#F2FAF5] rounded-xl px-2.5 py-1 mb-2 border border-[#CBE6D4]"></p>
         <p id="resSecretHint" class="text-[10px] font-bold text-center text-[#7D685A] bg-white/90 rounded-xl px-2.5 py-1 mb-2 border border-[#E5DEC9]"></p>
         <p id="resFooterChallenge" class="text-center text-[11px] font-bold text-[#8A7566] tracking-wide">Modo Suave • ¿Superas mi éxito?</p>
       </div>
@@ -577,6 +659,44 @@
       </div>
     </div>
 
+    <!-- ==================== MODAL REGALO DIARIO ==================== -->
+    <div id="dailyModal" class="absolute inset-0 bg-[#4A3B32]/55 backdrop-blur-[3px] hidden items-center justify-center p-5 z-50">
+      <div class="card-doodle p-5 w-full max-w-[320px] max-h-[88dvh] overflow-y-auto text-center animate-pop bg-[#FFFDF7] border-[3px] border-[#4A3B32]">
+        <span class="inline-block bg-[#FFCA3A] border-2 border-[#4A3B32] rounded-full px-3 py-0.5 text-[10px] font-bold mb-2">REGALO DEL DÍA</span>
+        <div id="dailyAmbarWrap" class="w-24 h-24 mx-auto"></div>
+        <h3 id="dailyTitle" class="text-lg font-bold">¡Día 1 de racha!</h3>
+        <p id="dailySub" class="text-[11px] font-semibold text-[#7D685A] mb-3">Vuelve mañana para que crezca tu regalo.</p>
+        <div id="dailyDays" class="grid grid-cols-7 gap-1 mb-4"></div>
+        <button id="dailyClaimBtn" type="button" class="btn-doodle w-full py-2.5 bg-[#A8D5BA] font-bold text-sm">Recibir</button>
+      </div>
+    </div>
+    <!-- ==================== MODAL AJUSTES / ESTADÍSTICAS / RESPALDO ==================== -->
+    <div id="settingsModal" class="absolute inset-0 bg-[#4A3B32]/55 backdrop-blur-[3px] hidden items-center justify-center p-4 z-50">
+      <div class="card-doodle p-4 w-full max-w-[340px] max-h-[88dvh] overflow-y-auto bg-[#FFFDF7] border-[3px] border-[#4A3B32] animate-pop">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold">Ajustes</h3>
+          <button id="settingsCloseBtn" type="button" class="btn-doodle-sm bg-white px-2.5 py-0.5 text-xs font-bold" aria-label="Cerrar ajustes">✕</button>
+        </div>
+        <span class="block text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-1.5">Estadísticas</span>
+        <div id="statsGrid" class="grid grid-cols-2 gap-1.5 mb-4"></div>
+        <span class="block text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-1.5">Preferencias</span>
+        <div class="space-y-1.5 mb-4">
+          <label class="flex items-center justify-between bg-white border-2 border-[#E5DEC9] rounded-xl px-3 py-2 text-xs font-bold">
+            <span>Vibración <span class="text-[10px] text-[#8A7566]">(teléfonos Android)</span></span>
+            <input id="hapticsToggle" type="checkbox" class="w-5 h-5 accent-[#6B9E6D]" />
+          </label>
+          <label class="flex items-center justify-between bg-white border-2 border-[#E5DEC9] rounded-xl px-3 py-2 text-xs font-bold">
+            <span>Menos movimiento <span class="text-[10px] text-[#8A7566]">(sin temblores)</span></span>
+            <input id="motionToggle" type="checkbox" class="w-5 h-5 accent-[#6B9E6D]" />
+          </label>
+        </div>
+        <span class="block text-[11px] font-bold uppercase tracking-wider text-[#8A7566] mb-1.5">Respaldo del progreso</span>
+        <p id="storageNote" class="text-[10px] font-semibold text-[#7D685A] leading-snug mb-2">Tu progreso se guarda en este teléfono. Copia tu código de respaldo para no perderlo si cambias de teléfono o borras la app.</p>
+        <button id="exportBtn" type="button" class="btn-doodle-sm w-full py-2 bg-[#A8D5BA] text-xs font-bold mb-2">Copiar código de respaldo</button>
+        <textarea id="backupText" rows="3" class="w-full px-2.5 py-1.5 rounded-xl border-2 border-[#4A3B32] bg-white text-[10px] font-mono text-[#4A3B32] mb-2 focus:outline-none" placeholder="Pega aquí un código de respaldo para restaurarlo" aria-label="Código de respaldo"></textarea>
+        <button id="importBtn" type="button" class="btn-doodle-sm w-full py-2 bg-white text-xs font-bold">Restaurar desde código</button>
+      </div>
+    </div>
     <!-- ==================== TOAST FLOTANTE ==================== -->
     <div id="toastBox" class="absolute top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 w-[86%] max-w-[360px]">
       <div id="toastInner" class="bg-white border-2 border-[#4A3B32] rounded-2xl px-4 py-2 text-center shadow-[0_4px_0_#4A3B32] font-bold text-xs"></div>
@@ -591,8 +711,12 @@
       const INK = '#4A3B32';
       const FACE_CREAM = '#FAF0E2';
       const NOSE_PINK = '#F5A3B7';
-      const STATE_KEY = 'tomugo_exito_v11_state';
-      const ACTIVE_RUN_KEY = 'tomugo_exito_v11_active_run';
+      // Clave fija: ya no cambia con cada versión del juego. Las versiones anteriores se migran solas.
+      const STATE_KEY = 'tomugo_exito_state';
+      const ACTIVE_RUN_KEY = 'tomugo_exito_active_run';
+      const LEGACY_STATE_KEYS = ['tomugo_exito_v11_state', 'tomugo_exito_v9_state'];
+      const LEGACY_RUN_KEYS = ['tomugo_exito_v11_active_run'];
+      const SCHEMA_VERSION = 12;
       const MAX_PARTICLES = 60;
 
       const safeNum = (v, fb = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : fb; };
@@ -710,15 +834,29 @@
         bestScoresEasy: { sky: 0, rain: 0, jump: 0, memory: 0 },
         bestScoresNormal: { sky: 0, rain: 0, jump: 0, memory: 0 },
         bestScoresHard: { sky: 0, rain: 0, jump: 0, memory: 0 },
-        sfxOn: true, bgmOn: false, difficulty: 'easy'
+        sfxOn: true, bgmOn: false, difficulty: 'easy',
+        schema: SCHEMA_VERSION,
+        haptics: true, reduceMotion: false,
+        daily: { lastClaimDay: '', streak: 0, bestStreak: 0 },
+        missions: { day: '', list: [], bonusClaimed: false, completedTotal: 0 },
+        garden: { plots: [], extraPlots: 0, seeds: { golden: 0 }, harvested: 0, cloversHarvested: 0 },
+        gamesByGame: { sky: 0, rain: 0, jump: 0, memory: 0 }
       };
 
       function loadState() {
         try {
-          // App: si el teléfono tiene progreso de la versión anterior (v9), lo trae a esta versión.
+          // App: si el teléfono tiene progreso de una versión anterior (v11 o v9), lo trae a la clave fija.
           if (!localStorage.getItem(STATE_KEY)) {
-            const legacy = localStorage.getItem('tomugo_exito_v9_state');
-            if (legacy) localStorage.setItem(STATE_KEY, legacy);
+            for (const k of LEGACY_STATE_KEYS) {
+              const legacy = localStorage.getItem(k);
+              if (legacy) { localStorage.setItem(STATE_KEY, legacy); break; }
+            }
+          }
+          if (!localStorage.getItem(ACTIVE_RUN_KEY)) {
+            for (const k of LEGACY_RUN_KEYS) {
+              const legacy = localStorage.getItem(k);
+              if (legacy) { localStorage.setItem(ACTIVE_RUN_KEY, legacy); localStorage.removeItem(k); break; }
+            }
           }
         } catch (e) {}
         try {
@@ -750,6 +888,7 @@
           state.unlockedAcc = state.unlockedAcc.filter(id => id === 'none' || accIds.includes(id));
           if (!state.unlockedSecrets.includes(state.equippedColor)) state.equippedColor = 'green';
           if (!state.unlockedAcc.includes(state.equippedAcc)) state.equippedAcc = 'none';
+          loadExtraState(p);
         } catch (e) {}
       }
 
@@ -1318,7 +1457,11 @@
         }
       }
 
-      document.addEventListener('visibilitychange', () => { if (document.hidden) saveActiveRun(); });
+      // gPaused se declara aquí para que el bucle, el teclado y Memoria lo puedan leer.
+      let gPaused = false;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { saveActiveRun(); if (activeGame) setPaused(true); }
+      });
       window.addEventListener('pagehide', saveActiveRun);
 
       /* ==================== 7. MOTOR CANVAS 2D (60 FPS + DIRTY HUD + POOL) ==================== */
@@ -1673,7 +1816,7 @@
                 addBurst(ob.x, ob.y, '#FFCA3A', 10); addFloat(ob.x, ob.y - 12, '+250 ★', '#C98A1C');
                 skyHazards.splice(i, 1); checkCanvasMilestonesAndPhase(); continue;
               } else {
-                ambar.mood = 'dizzy'; gShake = 9; SFX.hazardHit();
+                ambar.mood = 'dizzy'; gShake = 9; haptic(45); SFX.hazardHit();
                 skyHazards.splice(i, 1);
                 finishGame('sky', gScore, gCloversEarned + Math.floor(gScore / 220), gPhase);
                 return;
@@ -1748,7 +1891,7 @@
                   gHasShield = false; ambar.invuln = 1.0; SFX.bounce();
                   addBurst(it.x, it.y, '#B7DAF2', 8); addFloat(it.x, it.y - 10, '¡Escudo!', '#4C7EA6');
                 } else {
-                  gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9;
+                  gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
                   ambar.mood = 'surprised'; ambar.moodTimer = 0.55; SFX.hazardHit();
                   addBurst(it.x, it.y, '#8C8580', 8); addFloat(it.x, it.y - 10, '-1 Vida', '#A84848');
                   if (gLives <= 0) { gItems.splice(i, 1); finishGame('rain', gScore, gCloversEarned, gPhase); return; }
@@ -1825,7 +1968,7 @@
                 gItems.splice(i, 1); checkCanvasMilestonesAndPhase(); continue;
               }
             } else if (dist < it.r + hitR - 8) {
-              SFX.hazardHit(); gShake = 9;
+              SFX.hazardHit(); gShake = 9; haptic(45);
               finishGame('jump', gScore, gCloversEarned + Math.floor(gElapsed / 4), gPhase);
               return;
             }
@@ -1850,7 +1993,7 @@
       function renderCanvasGame() {
         if (activeGame !== 'sky' && activeGame !== 'rain' && activeGame !== 'jump') return;
         gCtx.save();
-        if (gShake > 0) gCtx.translate((Math.random() - 0.5) * gShake, (Math.random() - 0.5) * gShake);
+        if (gShake > 0 && !state.reduceMotion) gCtx.translate((Math.random() - 0.5) * gShake, (Math.random() - 0.5) * gShake);
 
         gCtx.fillStyle = `rgb(${Math.round(gBgRgb[0])},${Math.round(gBgRgb[1])},${Math.round(gBgRgb[2])})`;
         gCtx.fillRect(0, 0, cw, ch);
@@ -2025,6 +2168,8 @@
       window.addEventListener('mouseup', () => { dragging = false; });
 
       window.addEventListener('keydown', (e) => {
+        if (activeGame && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) { setPaused(!gPaused); return; }
+        if (gPaused) return;
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
         if (activeGame === 'jump') {
@@ -2105,7 +2250,7 @@
         setupMemoryLevel(validSaved ? saved.cards : null, tok);
 
         memInterval = setInterval(() => {
-          if (activeGame !== 'memory' || tok !== memSessionToken || memPreviewing || document.hidden) return;
+          if (activeGame !== 'memory' || tok !== memSessionToken || memPreviewing || document.hidden || gPaused) return;
           memTimeLeft--;
           $('memTimer').textContent = memTimeLeft;
           if (memLevel >= 3 && !memLock && !memFirst) {
@@ -2287,6 +2432,7 @@
 
       function finishGame(gameId, finalScore, rawClovers, phaseReached = 0) {
         activeGame = null;
+        setPaused(false);
         clearActiveRun();
         memSessionToken++;
         clearMemoryTimers();
@@ -2306,6 +2452,10 @@
         if (state.difficulty === 'normal' && finalScore > state.bestScoresNormal[gameId]) state.bestScoresNormal[gameId] = finalScore;
         if (state.difficulty === 'hard' && finalScore > state.bestScoresHard[gameId]) state.bestScoresHard[gameId] = finalScore;
 
+        if (state.gamesByGame[gameId] !== undefined) state.gamesByGame[gameId]++;
+        const missionsDoneNow = onGameFinishedMissions({ gameId, score: finalScore, clovers: totalClovers, phase: phaseReached, diff: state.difficulty });
+        if (isNewRecord) haptic([25, 40, 25]);
+
         const unlockedNow = evaluateAllSecrets();
         saveState();
         updateGlobalUI();
@@ -2319,6 +2469,10 @@
         $('resPhasePill').textContent = PHASES[phaseReached].name;
         $('resClovers').textContent = `+${totalClovers} 🍀`;
         $('resSecretHint').textContent = getClosestSecretHint(gameId, state.difficulty);
+        $('resMissionNote').classList.toggle('hidden', missionsDoneNow.length === 0);
+        $('resMissionNote').textContent = missionsDoneNow.length === 1
+          ? `✓ Misión lista: ${missionsDoneNow[0]}. Reclámala en el inicio.`
+          : `✓ ${missionsDoneNow.length} misiones listas. Reclámalas en el inicio.`;
         $('resFooterChallenge').textContent = `Modo ${diff.label} • ¿Superas mi éxito?`;
         $('newRecordStamp').classList.toggle('hidden', !isNewRecord);
         $('resultAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: rank.tier >= 2 ? 'happy' : 'dizzy' });
@@ -2578,6 +2732,9 @@
         $('sfxToggleBtn').classList.toggle('bg-white', !state.sfxOn);
         $('bgmToggleBtn').classList.toggle('bg-[#D9EFE1]', state.bgmOn);
         $('bgmToggleBtn').classList.toggle('bg-white', !state.bgmOn);
+        $('sfxToggleBtn').setAttribute('aria-pressed', String(state.sfxOn));
+        $('bgmToggleBtn').setAttribute('aria-pressed', String(state.bgmOn));
+        document.body.classList.toggle('reduce-motion', state.reduceMotion);
         document.querySelectorAll('.diff-btn').forEach(b => {
           const on = b.dataset.diff === state.difficulty;
           b.classList.toggle('bg-[#D9EFE1]', on);
@@ -2585,11 +2742,15 @@
         });
       }
 
-      const renderHubAmbar = () => { $('hubAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'happy' }); };
+      const renderHubAmbar = () => {
+        $('hubAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'happy' });
+        renderHubExtras();
+      };
 
       function returnToPlayHub(discardSave = false) {
         if (discardSave) clearActiveRun(); else saveActiveRun();
         activeGame = null; currentAmbientPhase = 0; memSessionToken++; clearMemoryTimers();
+        setPaused(false);
         $('canvasGameStage').classList.add('hidden'); $('canvasGameStage').classList.remove('flex');
         $('memoryGameStage').classList.add('hidden'); $('memoryGameStage').classList.remove('flex');
         $('playHub').classList.remove('hidden');
@@ -2603,6 +2764,7 @@
         $(`tab-${tab}`).classList.remove('hidden');
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
         if (tab === 'play') { checkResumeBanner(); renderHubAmbar(); }
+        if (tab === 'garden') renderGarden();
         if (tab === 'wardrobe') renderWardrobeGrid();
         if (tab === 'keychains') renderKeychains();
         if (tab === 'stickers') renderStickerPreview();
@@ -2701,21 +2863,567 @@
         lastTs = now;
         blinkTimer = (blinkTimer + dt) % 4.0;
         if (!document.hidden) {
-          updateCanvasGame(dt);
+          if (!gPaused) updateCanvasGame(dt);
           renderCanvasGame();
           animateWardrobe(dt);
         }
         rafId = requestAnimationFrame(mainLoop);
       }
 
+      /* ==================== 12. RETENCIÓN: REGALO DIARIO, MISIONES, JARDÍN, PAUSA, AJUSTES & RESPALDO ==================== */
+      const GAME_NAMES = { sky: 'Salto al Cielo', rain: 'Lluvia de Tréboles', jump: 'Salto del Jardín', memory: 'Memoria Pastel' };
+      const GAME_IDS = ['sky', 'rain', 'jump', 'memory'];
+      const pad2 = n => String(n).padStart(2, '0');
+      const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
+      const fmt = n => Math.round(n).toLocaleString('es-CL');
+      const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const showModal = id => { $(id).classList.remove('hidden'); $(id).classList.add('flex'); };
+      const hideModal = id => { $(id).classList.add('hidden'); $(id).classList.remove('flex'); };
+      const anyModalOpen = () => ['resultModal', 'secretUnlockModal', 'dailyModal', 'settingsModal'].some(id => !$(id).classList.contains('hidden'));
+
+      function haptic(pattern) {
+        if (!state.haptics || !navigator.vibrate) return;
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+
+      // ---------- Jardín: datos ----------
+      const MAX_PLOTS = 6, BASE_PLOTS = 3;
+      const PLOT_PRICES = [300, 900, 2000];
+      const SEEDS = {
+        clover:    { name: 'Trébol',        cost: 15,  mins: 3,   yield: 30,   petal: '#A8D5BA', kind: 'clover' },
+        daisy:     { name: 'Margarita',     cost: 40,  mins: 20,  yield: 95,   petal: '#FFFFFF', kind: 'daisy' },
+        tulip:     { name: 'Tulipán',       cost: 100, mins: 60,  yield: 250,  petal: '#F7C6D4', kind: 'tulip' },
+        sunflower: { name: 'Girasol',       cost: 250, mins: 240, yield: 680,  petal: '#FFCA3A', kind: 'sunflower' },
+        amber:     { name: 'Flor de Ámbar', cost: 600, mins: 720, yield: 1800, petal: '#FFFFFF', kind: 'amber' },
+        golden:    { name: 'Trébol Dorado', cost: 0,   mins: 30,  yield: 450,  petal: '#F8D46B', kind: 'clover', special: true }
+      };
+
+      // ---------- Misiones: datos ----------
+      const SCORE_TARGETS = { sky: 8000, rain: 5000, jump: 4000, memory: 3000 };
+      const MISSION_TYPES = {
+        play_any:   m => `Juega ${m.target} partidas`,
+        play_game:  m => `Juega ${m.target} partidas de ${GAME_NAMES[m.game]}`,
+        score_game: m => `Haz ${fmt(m.target)} pts en ${GAME_NAMES[m.game]}`,
+        earn:       m => `Gana ${m.target} 🍀 jugando`,
+        phase:      () => 'Llega a la Tarde de Brisa en cualquier juego',
+        harder:     () => 'Juega 1 partida en Normal o Reto',
+        harvest:    m => `Cosecha ${m.target} plantas del jardín`
+      };
+      const MISSION_BONUS = 100;
+      const DAILY_REWARDS = [30, 40, 50, 60, 80, 100, 150];
+
+      function loadExtraState(p) {
+        state.haptics = p.haptics !== false;
+        state.reduceMotion = typeof p.reduceMotion === 'boolean' ? p.reduceMotion : prefersReducedMotion();
+        const d = p.daily || {};
+        state.daily = { lastClaimDay: typeof d.lastClaimDay === 'string' ? d.lastClaimDay : '', streak: safeNum(d.streak), bestStreak: safeNum(d.bestStreak) };
+        const m = p.missions || {};
+        const list = Array.isArray(m.list) ? m.list.filter(x => x && MISSION_TYPES[x.type]).map(x => ({
+          type: x.type, game: GAME_IDS.includes(x.game) ? x.game : null,
+          target: Math.max(1, safeNum(x.target, 1)), reward: safeNum(x.reward, 40),
+          progress: safeNum(x.progress), claimed: !!x.claimed
+        })).filter(x => !['play_game', 'score_game'].includes(x.type) || x.game) : [];
+        state.missions = { day: typeof m.day === 'string' && list.length ? m.day : '', list, bonusClaimed: !!m.bonusClaimed, completedTotal: safeNum(m.completedTotal) };
+        const g = p.garden || {};
+        const plots = Array.isArray(g.plots) ? g.plots : [];
+        state.garden = {
+          plots: [], extraPlots: Math.min(PLOT_PRICES.length, safeNum(g.extraPlots)),
+          seeds: { golden: safeNum(g.seeds && g.seeds.golden) },
+          harvested: safeNum(g.harvested), cloversHarvested: safeNum(g.cloversHarvested)
+        };
+        for (let i = 0; i < MAX_PLOTS; i++) {
+          const pl = plots[i];
+          state.garden.plots.push(pl && SEEDS[pl.seed] ? { seed: pl.seed, plantedAt: safeNum(pl.plantedAt) } : null);
+        }
+        GAME_IDS.forEach(k => { state.gamesByGame[k] = safeNum(p.gamesByGame && p.gamesByGame[k]); });
+      }
+
+      function initExtras(hadSave) {
+        if (!hadSave) state.reduceMotion = prefersReducedMotion();
+        while (state.garden.plots.length < MAX_PLOTS) state.garden.plots.push(null);
+        state.schema = SCHEMA_VERSION;
+        ensureDailyMissions();
+        saveState();
+        // Pide al navegador que no borre el progreso cuando le falte espacio.
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persisted().then(already => already || navigator.storage.persist()).then(ok => {
+            if (ok) $('storageNote').textContent = 'Tu progreso se guarda en este teléfono y el navegador lo protege. Igual conviene copiar tu código de respaldo si cambias de teléfono o borras la app.';
+          }).catch(() => {});
+        }
+      }
+
+      // ---------- Misiones del día ----------
+      function seededRng(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return () => {
+          h += 0x6D2B79F5; let t = h;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateMissions(day) {
+        const rnd = seededRng('tomugo-' + day);
+        const pickGame = () => GAME_IDS[Math.floor(rnd() * GAME_IDS.length)];
+        const pool = [
+          () => ({ type: 'play_any', target: 3, reward: 40 }),
+          () => ({ type: 'play_game', game: pickGame(), target: 2, reward: 45 }),
+          () => { const g = pickGame(); return { type: 'score_game', game: g, target: SCORE_TARGETS[g], reward: 60 }; },
+          () => ({ type: 'earn', target: 150, reward: 50 }),
+          () => ({ type: 'phase', target: 1, reward: 50 }),
+          () => ({ type: 'harder', target: 1, reward: 60 }),
+          () => ({ type: 'harvest', target: 2, reward: 45 })
+        ];
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        return pool.slice(0, 3).map(f => ({ game: null, ...f(), progress: 0, claimed: false }));
+      }
+
+      function ensureDailyMissions() {
+        const today = dayKey();
+        if (state.missions.day === today && state.missions.list.length === 3) return false;
+        state.missions.day = today;
+        state.missions.list = generateMissions(today);
+        state.missions.bonusClaimed = false;
+        return true;
+      }
+
+      // Suma progreso y devuelve los textos de las misiones que se completaron ahora.
+      function bumpMissions(fn) {
+        ensureDailyMissions();
+        const done = [];
+        state.missions.list.forEach(m => {
+          if (m.progress >= m.target) return;
+          const add = fn(m);
+          if (!add) return;
+          m.progress = Math.min(m.target, m.progress + add);
+          if (m.progress >= m.target) done.push(MISSION_TYPES[m.type](m));
+        });
+        return done;
+      }
+
+      function onGameFinishedMissions({ gameId, score, clovers, phase, diff }) {
+        return bumpMissions(m => {
+          switch (m.type) {
+            case 'play_any': return 1;
+            case 'play_game': return m.game === gameId ? 1 : 0;
+            case 'score_game': return m.game === gameId && score >= m.target ? m.target : 0;
+            case 'earn': return clovers;
+            case 'phase': return phase >= 1 ? 1 : 0;
+            case 'harder': return diff !== 'easy' ? 1 : 0;
+            default: return 0;
+          }
+        });
+      }
+
+      function claimMission(i) {
+        const m = state.missions.list[i];
+        if (!m || m.claimed || m.progress < m.target) return;
+        m.claimed = true;
+        state.clovers += m.reward; state.totalCloversEarned += m.reward;
+        state.missions.completedTotal++;
+        let msg = `+${m.reward} 🍀 por la misión`;
+        if (!state.missions.bonusClaimed && state.missions.list.every(x => x.claimed)) {
+          state.missions.bonusClaimed = true;
+          state.clovers += MISSION_BONUS; state.totalCloversEarned += MISSION_BONUS;
+          msg = `¡Las 3 misiones! +${m.reward + MISSION_BONUS} 🍀`;
+          SFX.secretUnlock(); haptic([20, 40, 20]);
+        } else { SFX.equip(); haptic(20); }
+        saveState(); updateGlobalUI(); renderHubExtras(); showToast(msg);
+      }
+
+      function renderMissions() {
+        const list = state.missions.list;
+        $('missionList').innerHTML = list.map((m, i) => {
+          const done = m.progress >= m.target;
+          const prog = m.type === 'score_game' ? (done ? '✓' : 'Pendiente') : `${fmt(m.progress)}/${fmt(m.target)}`;
+          const action = m.claimed
+            ? `<span class="text-[11px] font-bold text-[#4D805A] px-2" aria-label="Reclamada">✓</span>`
+            : (done
+              ? `<button type="button" data-mission="${i}" class="claim-mission btn-doodle-sm bg-[#FFCA3A] px-2.5 py-1 text-[11px] font-bold shrink-0">Reclamar ${m.reward} 🍀</button>`
+              : `<span class="text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5 shrink-0">${m.reward} 🍀</span>`);
+          return `<div class="flex items-center justify-between gap-2 ${m.claimed ? 'opacity-60' : ''}">
+            <div class="min-w-0">
+              <p class="text-xs font-bold leading-tight ${m.claimed ? 'line-through' : ''}">${MISSION_TYPES[m.type](m)}</p>
+              <p class="text-[10px] font-semibold text-[#8A7566]">${prog}</p>
+            </div>${action}</div>`;
+        }).join('');
+        $('missionBonusNote').textContent = state.missions.bonusClaimed
+          ? '¡Bonus del día recibido! Vuelve mañana por misiones nuevas.'
+          : `Completa las 3 para un bonus de +${MISSION_BONUS} 🍀`;
+      }
+
+      // ---------- Regalo diario ----------
+      const currentStreak = () => (state.daily.lastClaimDay === dayKey() || state.daily.lastClaimDay === yesterdayKey()) ? state.daily.streak : 0;
+
+      function checkDailyGift() {
+        if (state.daily.lastClaimDay === dayKey() || activeGame || anyModalOpen()) return;
+        const next = state.daily.lastClaimDay === yesterdayKey() ? state.daily.streak + 1 : 1;
+        const idx = (next - 1) % 7;
+        $('dailyTitle').textContent = next === 1 ? '¡Hola de nuevo!' : `¡Día ${next} de racha!`;
+        $('dailySub').textContent = idx === 6
+          ? `Hoy recibes ${DAILY_REWARDS[idx]} 🍀 y una semilla de Trébol Dorado para tu jardín.`
+          : `Hoy recibes ${DAILY_REWARDS[idx]} 🍀. Vuelve mañana y el regalo crece.`;
+        $('dailyDays').innerHTML = DAILY_REWARDS.map((r, i) => {
+          const past = i < idx, now = i === idx;
+          const bg = now ? 'bg-[#FFCA3A]' : (past ? 'bg-[#D9EFE1]' : 'bg-white');
+          return `<div class="${bg} border-2 border-[#4A3B32] rounded-lg py-1 text-center">
+            <span class="block text-[8px] font-bold text-[#8A7566]">D${i + 1}</span>
+            <span class="block text-[10px] font-bold">${past ? '✓' : (i === 6 ? '🌟' : r)}</span></div>`;
+        }).join('');
+        $('dailyAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'happy' });
+        $('dailyClaimBtn').dataset.streak = String(next);
+        showModal('dailyModal');
+      }
+
+      $('dailyClaimBtn').addEventListener('click', () => {
+        const next = safeNum($('dailyClaimBtn').dataset.streak, 1) || 1;
+        const idx = (next - 1) % 7;
+        if (state.daily.lastClaimDay !== dayKey()) {
+          const reward = DAILY_REWARDS[idx];
+          state.clovers += reward; state.totalCloversEarned += reward;
+          state.daily.streak = next;
+          state.daily.bestStreak = Math.max(state.daily.bestStreak, next);
+          state.daily.lastClaimDay = dayKey();
+          if (idx === 6) state.garden.seeds.golden++;
+          saveState(); updateGlobalUI(); renderHubExtras();
+          showToast(idx === 6 ? `+${reward} 🍀 y 1 semilla de Trébol Dorado` : `+${reward} 🍀 de regalo`);
+        }
+        SFX.secretUnlock(); haptic(25);
+        hideModal('dailyModal');
+      });
+
+      // ---------- Próximo desbloqueo ----------
+      function getNextUnlock() {
+        let best = null;
+        const consider = (item, kind) => {
+          const [c, t] = item.progress(state);
+          const r = Math.max(0, Math.min(0.999, c / Math.max(1, t)));
+          const sameMode = !item.modeReq || item.modeReq === state.difficulty;
+          const score = r + (sameMode ? 0.0001 : 0);
+          if (!best || score > best.score) best = { item, kind, r, score };
+        };
+        COLORWAYS.forEach(cw => { if (!cw.isDefault && !state.unlockedSecrets.includes(cw.id)) consider(cw, 'Colorway'); });
+        SECRET_ACCESSORIES.forEach(a => { if (!state.unlockedAcc.includes(a.id)) consider(a, 'Accesorio secreto'); });
+        return best;
+      }
+
+      function renderNextUnlock() {
+        const n = getNextUnlock();
+        if (!n) {
+          $('nextUnlockName').textContent = '¡Desbloqueaste todos los secretos!';
+          $('nextUnlockReq').textContent = 'Eres una leyenda del jardín.';
+          $('nextUnlockPct').textContent = '100%';
+          $('nextUnlockBar').style.width = '100%';
+          return;
+        }
+        const pct = Math.floor(n.r * 100);
+        $('nextUnlockName').textContent = `${n.kind}: ${n.item.name}`;
+        $('nextUnlockReq').textContent = n.item.reqText + (n.item.modeTag ? ` • ${n.item.modeTag}` : '');
+        $('nextUnlockPct').textContent = `${pct}%`;
+        $('nextUnlockBar').style.width = `${Math.max(2, pct)}%`;
+        $('nextUnlockBar').parentElement.setAttribute('aria-valuenow', String(pct));
+      }
+
+      function renderHubExtras() {
+        ensureDailyMissions();
+        renderNextUnlock();
+        renderMissions();
+        $('streakPill').textContent = `🔥 Racha ${currentStreak()}`;
+        updateGardenBadges();
+      }
+
+      $('missionList').addEventListener('click', (e) => {
+        const b = e.target.closest('.claim-mission');
+        if (b) claimMission(Number(b.dataset.mission));
+      });
+
+      // ---------- Jardín ----------
+      let selectedPlot = -1, gardenSig = '';
+      const unlockedPlots = () => BASE_PLOTS + state.garden.extraPlots;
+      const plotInfo = (pl, now = Date.now()) => {
+        const seed = SEEDS[pl.seed];
+        const total = seed.mins * 60000;
+        const elapsed = Math.max(0, now - pl.plantedAt);
+        const r = Math.min(1, elapsed / total);
+        return { seed, r, left: Math.max(0, total - elapsed), stage: r >= 1 ? 2 : (r >= 0.34 ? 1 : 0) };
+      };
+      const fmtLeft = ms => {
+        const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+        return h > 0 ? `${h} h ${pad2(m)} min` : (m > 0 ? `${m} min ${pad2(sec)} s` : `${sec} s`);
+      };
+      const fmtMins = mins => mins >= 60 ? `${mins / 60} h` : `${mins} min`;
+
+      function plantSVG(seedId, stage) {
+        const seed = SEEDS[seedId] || SEEDS.clover;
+        const pot = `<path d="M14 52 H46 L42 68 H18 Z" fill="#E7A77F" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><rect x="12" y="48" width="36" height="7" rx="3" fill="#D98F66" stroke="${INK}" stroke-width="2.4"/><ellipse cx="30" cy="49" rx="15" ry="2.5" fill="#8C6A52"/>`;
+        if (stage < 0) return `<svg viewBox="0 0 60 70" class="w-full h-full">${pot}</svg>`;
+        if (stage === 0) {
+          return `<svg viewBox="0 0 60 70" class="w-full h-full">${pot}<path d="M30 48 V40" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="25" cy="38" rx="5" ry="3" transform="rotate(-25 25 38)" fill="#A8D5BA" stroke="${INK}" stroke-width="2"/><ellipse cx="35" cy="38" rx="5" ry="3" transform="rotate(25 35 38)" fill="#A8D5BA" stroke="${INK}" stroke-width="2"/></svg>`;
+        }
+        const stem = `<path d="M30 48 V22" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="23" cy="38" rx="6.5" ry="3.4" transform="rotate(-25 23 38)" fill="#A8D5BA" stroke="${INK}" stroke-width="2"/><ellipse cx="37" cy="33" rx="6.5" ry="3.4" transform="rotate(25 37 33)" fill="#A8D5BA" stroke="${INK}" stroke-width="2"/>`;
+        if (stage === 1) {
+          return `<svg viewBox="0 0 60 70" class="w-full h-full">${pot}${stem}<ellipse cx="30" cy="19" rx="5.5" ry="7.5" fill="${seed.petal === '#FFFFFF' ? '#EDE7DA' : seed.petal}" stroke="${INK}" stroke-width="2.2"/></svg>`;
+        }
+        let head = '';
+        if (seed.kind === 'clover') {
+          head = [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(([x, y]) => `<circle cx="${30 + x}" cy="${16 + y}" r="7" fill="${seed.petal}" stroke="${INK}" stroke-width="2.2"/>`).join('') + `<circle cx="30" cy="16" r="5" fill="${seed.petal}"/>`;
+          if (seed.special) head += `<path d="M44 6 l1.5 3 3 1.5 -3 1.5 -1.5 3 -1.5 -3 -3 -1.5 3 -1.5z" fill="#FFF3B8" stroke="${INK}" stroke-width="1.2"/>`;
+        } else if (seed.kind === 'daisy' || seed.kind === 'sunflower') {
+          const n = seed.kind === 'daisy' ? 8 : 12, R = seed.kind === 'daisy' ? 8 : 9.5, pr = seed.kind === 'daisy' ? 4.4 : 4;
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            head += `<circle cx="${(30 + Math.cos(a) * R).toFixed(1)}" cy="${(17 + Math.sin(a) * R).toFixed(1)}" r="${pr}" fill="${seed.petal}" stroke="${INK}" stroke-width="1.8"/>`;
+          }
+          head += `<circle cx="30" cy="17" r="${seed.kind === 'daisy' ? 5 : 6.5}" fill="${seed.kind === 'daisy' ? '#FFCA3A' : '#8C6A52'}" stroke="${INK}" stroke-width="2"/>`;
+        } else if (seed.kind === 'tulip') {
+          head = `<path d="M20 12 L25 18 L30 9 L35 18 L40 12 Q42 28 30 28 Q18 28 20 12 Z" fill="${seed.petal}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+        } else if (seed.kind === 'amber') {
+          head = `<g transform="translate(30,16) scale(1.45) translate(-18.5,16.5)">${getFlowerSVG()}</g>`;
+        }
+        return `<svg viewBox="0 0 60 70" class="w-full h-full">${pot}${stem}${head}</svg>`;
+      }
+
+      function readyCount(now = Date.now()) {
+        let n = 0;
+        for (let i = 0; i < unlockedPlots(); i++) { const pl = state.garden.plots[i]; if (pl && plotInfo(pl, now).r >= 1) n++; }
+        return n;
+      }
+
+      function updateGardenBadges() {
+        const n = readyCount();
+        $('gardenNavDot').classList.toggle('hidden', n === 0);
+        const card = $('gardenReadyCard');
+        card.classList.toggle('hidden', n === 0); card.classList.toggle('flex', n > 0);
+        $('gardenReadyText').textContent = n === 1 ? 'Tienes 1 planta lista para cosechar.' : `Tienes ${n} plantas listas para cosechar.`;
+      }
+
+      function renderGarden(force = true) {
+        const now = Date.now();
+        const sig = state.garden.plots.map((pl, i) => i >= unlockedPlots() ? 'L' : (pl ? `${pl.seed}${plotInfo(pl, now).stage}` : 'E')).join('|') + selectedPlot;
+        if (!force && sig === gardenSig) {
+          // Solo actualiza tiempos y barras (no reinicia las animaciones).
+          state.garden.plots.forEach((pl, i) => {
+            if (!pl || i >= unlockedPlots()) return;
+            const info = plotInfo(pl, now);
+            const t = document.querySelector(`[data-plot-left="${i}"]`), b = document.querySelector(`[data-plot-bar="${i}"]`);
+            if (t) t.textContent = info.r >= 1 ? '¡Lista!' : fmtLeft(info.left);
+            if (b) b.style.width = `${Math.floor(info.r * 100)}%`;
+          });
+          return;
+        }
+        gardenSig = sig;
+        $('gardenAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'happy' });
+        $('gardenHarvestCount').textContent = `${fmt(state.garden.harvested)} cosechas`;
+        $('gardenPlots').innerHTML = state.garden.plots.map((pl, i) => {
+          if (i >= unlockedPlots()) {
+            const price = PLOT_PRICES[i - BASE_PLOTS];
+            const isNext = i === unlockedPlots();
+            return `<button type="button" data-plot="${i}" class="plot-btn card-doodle p-2 aspect-[3/4] flex flex-col items-center justify-center gap-1 bg-[#F1ECE1] ${isNext ? '' : 'opacity-50'}" ${isNext ? '' : 'disabled'} aria-label="Macetero bloqueado">
+              <span class="text-xl">🔒</span><span class="text-[10px] font-bold">${isNext ? `Abrir por ${fmt(price)} 🍀` : 'Bloqueado'}</span></button>`;
+          }
+          if (!pl) {
+            return `<button type="button" data-plot="${i}" class="plot-btn card-doodle p-2 aspect-[3/4] flex flex-col items-center justify-center gap-1 ${selectedPlot === i ? 'bg-[#FFF6D6]' : 'bg-white'}" aria-label="Macetero vacío, sembrar">
+              <div class="w-12 h-14 opacity-60">${plantSVG(null, -1)}</div>
+              <span class="text-[10px] font-bold">+ Sembrar</span></button>`;
+          }
+          const info = plotInfo(pl, now);
+          const ready = info.r >= 1;
+          return `<button type="button" data-plot="${i}" class="plot-btn card-doodle p-2 aspect-[3/4] flex flex-col items-center justify-between ${ready ? 'bg-[#FFF6D6]' : 'bg-white'}" aria-label="${info.seed.name}${ready ? ', lista para cosechar' : ''}">
+            <div class="w-14 h-16 ${ready ? 'plant-ready' : 'plant-sway'}">${plantSVG(pl.seed, info.stage)}</div>
+            <span class="text-[10px] font-bold leading-tight text-center">${info.seed.name}</span>
+            ${ready
+              ? `<span class="text-[10px] font-bold bg-[#FFCA3A] border border-[#4A3B32] rounded-full px-2">Cosechar +${fmt(info.seed.yield)}</span>`
+              : `<span data-plot-left="${i}" class="text-[9px] font-bold text-[#8A7566]">${fmtLeft(info.left)}</span>
+                 <div class="w-full h-1.5 bg-[#F1ECE1] rounded-full overflow-hidden"><div data-plot-bar="${i}" class="h-full bg-[#A8D5BA]" style="width:${Math.floor(info.r * 100)}%"></div></div>`}
+          </button>`;
+        }).join('');
+        renderSeedPicker();
+        updateGardenBadges();
+      }
+
+      function renderSeedPicker() {
+        const open = selectedPlot >= 0;
+        $('seedPicker').classList.toggle('hidden', !open);
+        if (!open) return;
+        $('seedList').innerHTML = Object.entries(SEEDS).filter(([id, s]) => !s.special || state.garden.seeds[id] > 0).map(([id, s]) => {
+          const afford = s.special || state.clovers >= s.cost;
+          return `<button type="button" data-seed="${id}" class="seed-btn w-full flex items-center gap-2.5 bg-white border-2 border-[#4A3B32] rounded-2xl p-2 text-left ${afford ? '' : 'opacity-50'}">
+            <div class="w-10 h-12 shrink-0">${plantSVG(id, 2)}</div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold leading-tight">${s.name}${s.special ? ` <span class="text-[10px] text-[#C97B2B]">x${state.garden.seeds[id]}</span>` : ''}</p>
+              <p class="text-[10px] font-semibold text-[#7D685A]">Crece en ${fmtMins(s.mins)} • Cosecha +${fmt(s.yield)} 🍀</p>
+            </div>
+            <span class="text-[11px] font-bold bg-[#FFF6D6] border border-[#4A3B32] rounded-full px-2 py-0.5 shrink-0">${s.special ? 'Gratis' : `${fmt(s.cost)} 🍀`}</span>
+          </button>`;
+        }).join('');
+      }
+
+      $('gardenPlots').addEventListener('click', (e) => {
+        const b = e.target.closest('.plot-btn');
+        if (!b || b.disabled) return;
+        const i = Number(b.dataset.plot);
+        if (i >= unlockedPlots()) {
+          const price = PLOT_PRICES[i - BASE_PLOTS];
+          if (state.clovers < price) { SFX.error(); showToast(`Necesitas ${fmt(price)} 🍀 para abrir este macetero`); return; }
+          state.clovers -= price; state.garden.extraPlots++;
+          saveState(); updateGlobalUI(); SFX.equip(); haptic(20);
+          showToast('¡Nuevo macetero listo para sembrar!');
+          renderGarden(); return;
+        }
+        const pl = state.garden.plots[i];
+        if (!pl) { SFX.click(); selectedPlot = selectedPlot === i ? -1 : i; renderGarden(); if (selectedPlot >= 0) $('seedPicker').scrollIntoView({ behavior: state.reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); return; }
+        const info = plotInfo(pl);
+        if (info.r < 1) { SFX.click(); showToast(`${info.seed.name}: faltan ${fmtLeft(info.left)}`); return; }
+        // Cosecha
+        state.garden.plots[i] = null;
+        state.clovers += info.seed.yield; state.totalCloversEarned += info.seed.yield;
+        state.garden.harvested++; state.garden.cloversHarvested += info.seed.yield;
+        const done = bumpMissions(m => m.type === 'harvest' ? 1 : 0);
+        saveState(); updateGlobalUI(); SFX.golden(); haptic(25);
+        showToast(`+${fmt(info.seed.yield)} 🍀 de tu ${info.seed.name}` + (done.length ? ' • ¡Misión lista!' : ''));
+        renderGarden();
+      });
+
+      $('seedList').addEventListener('click', (e) => {
+        const b = e.target.closest('.seed-btn');
+        if (!b || selectedPlot < 0) return;
+        const id = b.dataset.seed, s = SEEDS[id];
+        if (s.special) {
+          if (state.garden.seeds[id] <= 0) return;
+          state.garden.seeds[id]--;
+        } else {
+          if (state.clovers < s.cost) { SFX.error(); showToast(`Necesitas ${fmt(s.cost)} 🍀`); return; }
+          state.clovers -= s.cost;
+        }
+        state.garden.plots[selectedPlot] = { seed: id, plantedAt: Date.now() };
+        selectedPlot = -1;
+        saveState(); updateGlobalUI(); SFX.equip(); haptic(15);
+        showToast(`Sembraste ${s.name}. Estará lista en ${fmtMins(s.mins)}.`);
+        renderGarden();
+      });
+      $('seedPickerClose').addEventListener('click', () => { SFX.click(); selectedPlot = -1; renderGarden(); });
+      $('gardenReadyCard').addEventListener('click', () => switchTab('garden'));
+
+      setInterval(() => {
+        if (document.hidden) return;
+        if (!$('tab-garden').classList.contains('hidden')) renderGarden(false);
+        else if (!activeGame) updateGardenBadges();
+      }, 1000);
+
+      // ---------- Pausa ----------
+      function setPaused(on) {
+        gPaused = !!on && !!activeGame;
+        const o = $('pauseOverlay');
+        o.classList.toggle('hidden', !gPaused); o.classList.toggle('flex', gPaused);
+        if (gPaused) {
+          dragging = false; keys.left = false; keys.right = false;
+          $('pauseAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: 'normal' });
+          saveActiveRun();
+        }
+      }
+      document.querySelectorAll('.pause-btn').forEach(b => b.addEventListener('click', () => { SFX.click(); setPaused(true); }));
+      $('resumePauseBtn').addEventListener('click', () => { SFX.click(); setPaused(false); });
+      $('exitPauseBtn').addEventListener('click', () => { SFX.click(); returnToPlayHub(false); });
+
+      // ---------- Ajustes, estadísticas y respaldo ----------
+      function renderStats() {
+        const items = [
+          ['Partidas jugadas', fmt(state.totalGamesPlayed)],
+          ['Puntos acumulados', fmt(state.totalScoreAccum)],
+          ['Tréboles ganados', fmt(state.totalCloversEarned)],
+          ['Racha actual', `${currentStreak()} días`],
+          ['Mejor racha', `${state.daily.bestStreak} días`],
+          ['Misiones hechas', fmt(state.missions.completedTotal)],
+          ['Cosechas', fmt(state.garden.harvested)],
+          ['Colorways', `${state.unlockedSecrets.length} / ${COLORWAYS.length}`],
+          ['Accesorios', `${state.unlockedAcc.length} / ${ALL_ACCESSORIES.length}`],
+          ...GAME_IDS.map(g => [GAME_NAMES[g], `${fmt(state.gamesByGame[g])} partidas`])
+        ];
+        $('statsGrid').innerHTML = items.map(([k, v]) => `<div class="bg-white border-2 border-[#E5DEC9] rounded-xl px-2 py-1.5">
+          <span class="block text-[9px] font-bold text-[#8A7566] leading-tight">${k}</span>
+          <span class="block text-xs font-bold">${v}</span></div>`).join('');
+      }
+
+      let importArmed = false, importTimer = null;
+      const resetImportBtn = () => { importArmed = false; $('importBtn').textContent = 'Restaurar desde código'; $('importBtn').classList.remove('bg-[#F29A9A]'); $('importBtn').classList.add('bg-white'); };
+
+      $('settingsBtn').addEventListener('click', () => {
+        SFX.click();
+        if (activeGame) setPaused(true);
+        renderStats();
+        $('hapticsToggle').checked = state.haptics;
+        $('motionToggle').checked = state.reduceMotion;
+        $('backupText').value = '';
+        resetImportBtn();
+        showModal('settingsModal');
+      });
+      $('settingsCloseBtn').addEventListener('click', () => { SFX.click(); hideModal('settingsModal'); });
+      $('hapticsToggle').addEventListener('change', (e) => { state.haptics = e.target.checked; saveState(); if (state.haptics) haptic(20); });
+      $('motionToggle').addEventListener('change', (e) => { state.reduceMotion = e.target.checked; saveState(); updateGlobalUI(); });
+
+      const encodeBackup = () => 'TOMUGO1:' + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      function decodeBackup(code) {
+        const c = (code || '').trim().replace(/\s+/g, '');
+        if (!c.startsWith('TOMUGO1:')) return null;
+        try {
+          const p = JSON.parse(decodeURIComponent(escape(atob(c.slice(8)))));
+          if (!p || typeof p !== 'object' || !Array.isArray(p.unlockedSecrets) || !p.bestScores) return null;
+          return p;
+        } catch (e) { return null; }
+      }
+
+      $('exportBtn').addEventListener('click', () => {
+        const code = encodeBackup();
+        const ta = $('backupText');
+        ta.value = code;
+        const done = () => { SFX.equip(); showToast('Código copiado. Guárdalo en tus notas o envíatelo.'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done).catch(() => { ta.focus(); ta.select(); showToast('Mantén presionado el código para copiarlo'); });
+        } else { ta.focus(); ta.select(); showToast('Mantén presionado el código para copiarlo'); }
+      });
+
+      $('importBtn').addEventListener('click', () => {
+        const p = decodeBackup($('backupText').value);
+        if (!p) { SFX.error(); showToast('Ese código no es válido. Revisa que esté completo.'); return; }
+        if (!importArmed) {
+          importArmed = true;
+          $('importBtn').textContent = 'Toca otra vez: reemplaza tu progreso actual';
+          $('importBtn').classList.remove('bg-white'); $('importBtn').classList.add('bg-[#F29A9A]');
+          clearTimeout(importTimer); importTimer = setTimeout(resetImportBtn, 5000);
+          return;
+        }
+        try {
+          localStorage.setItem(STATE_KEY, JSON.stringify(p));
+          localStorage.removeItem(ACTIVE_RUN_KEY);
+        } catch (e) { showToast('No se pudo guardar. Intenta de nuevo.'); return; }
+        showToast('¡Progreso restaurado!');
+        setTimeout(() => location.reload(), 600);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (!activeGame) {
+          if (ensureDailyMissions()) saveState();
+          if (!$('tab-play').classList.contains('hidden')) renderHubExtras();
+          checkDailyGift();
+        }
+      });
+
       window.addEventListener('resize', resizeGameCanvas);
+      let hadSave = false;
+      try { hadSave = !!(localStorage.getItem(STATE_KEY) || LEGACY_STATE_KEYS.some(k => localStorage.getItem(k))); } catch (e) {}
       loadState();
+      initExtras(hadSave);
       updateGlobalUI();
       checkResumeBanner();
       renderHubAmbar();
       initStickerControls();
       renderStickerPreview();
       if (state.bgmOn) startBGM();
+      setTimeout(checkDailyGift, 700);
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(mainLoop);
     });
