@@ -1,0 +1,15 @@
+# Netlify: el juego es estático, no necesita compilarse. Se publica la carpeta raíz.
+[build]
+  publish = "."
+  command = ""
+
+# El service worker y la página principal siempre se piden frescos para que lleguen las actualizaciones.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
