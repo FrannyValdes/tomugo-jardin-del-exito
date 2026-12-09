@@ -203,16 +203,6 @@
       touch-action: none;
     }
 
-    .checker-bg {
-      background-image:
-        linear-gradient(45deg, #EAE5DA 25%, transparent 25%),
-        linear-gradient(-45deg, #EAE5DA 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #EAE5DA 75%),
-        linear-gradient(-45deg, transparent 75%, #EAE5DA 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
-    }
-
     @keyframes popIn {
       0% { transform: scale(0.86); opacity: 0; }
       75% { transform: scale(1.03); opacity: 1; }
@@ -538,47 +528,10 @@
         <div id="secretKeychainGrid" class="space-y-4"></div>
       </section>
 
-      <!-- ==================== PESTAÑA 4: STICKERS ==================== -->
-      <section id="tab-stickers" class="tab-panel hidden absolute inset-0 scroll-area p-4 pb-6">
-        <div class="text-center mb-3">
-          <h2 class="text-base font-bold">Estudio de Stickers PNG</h2>
-          <p class="text-xs text-[#7D685A] font-semibold">Descarga tu Ámbar equipada en alta calidad 1080×1080</p>
-        </div>
-
-        <div class="card-doodle p-3 mb-3.5 flex justify-center bg-white">
-          <div class="w-full max-w-[235px] aspect-square rounded-2xl overflow-hidden border-2 border-[#4A3B32] checker-bg">
-            <canvas id="stickerCanvas" width="540" height="540" class="w-full h-full block"></canvas>
-          </div>
-        </div>
-
-        <div class="mb-3">
-          <label class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">1. Expresión</label>
-          <div id="stickerMoodBtns" class="grid grid-cols-4 gap-1.5"></div>
-        </div>
-
-        <div class="mb-3">
-          <label class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">2. Fondo</label>
-          <div id="stickerBgBtns" class="flex items-center gap-2 flex-wrap"></div>
-        </div>
-
-        <div class="mb-4">
-          <label for="stickerPhraseInput" class="block text-[11px] font-bold uppercase text-[#8A7566] mb-1.5">3. Frase</label>
-          <input id="stickerPhraseInput" type="text" maxlength="34" value="Hoy será un éxito" class="w-full px-3.5 py-2 rounded-xl border-2 border-[#4A3B32] bg-white text-sm font-bold text-[#4A3B32] focus:outline-none focus:bg-[#FBF9F4]" />
-          <div id="presetPhraseWrap" class="flex gap-1.5 mt-1.5 flex-wrap">
-            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Hoy será un éxito</button>
-            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Pequeños amores</button>
-            <button type="button" class="preset-phrase text-[10px] font-bold bg-white border border-[#D8CFC0] rounded-full px-2.5 py-0.5">Modo Cozy</button>
-          </div>
-        </div>
-
-        <button id="downloadStickerBtn" type="button" class="btn-doodle w-full py-3 bg-[#A8D5BA] font-bold text-sm">
-          Descargar Sticker PNG (1080×1080)
-        </button>
-      </section>
     </main>
 
-    <!-- ==================== NAVEGACIÓN FIJA (5 PESTAÑAS) ==================== -->
-    <nav id="bottomNav" class="nav-bar px-3 pt-2.5 bg-[#FBF9F4] border-t-2 border-[#E8E2D4] grid grid-cols-5 gap-1.5 shrink-0 z-20">
+    <!-- ==================== NAVEGACIÓN FIJA (4 PESTAÑAS) ==================== -->
+    <nav id="bottomNav" class="nav-bar px-3 pt-2.5 bg-[#FBF9F4] border-t-2 border-[#E8E2D4] grid grid-cols-4 gap-2 shrink-0 z-20">
       <button type="button" data-tab="play" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
         <span class="text-lg leading-none">🍀</span>
         <span class="text-[11px] font-bold mt-1">Jugar</span>
@@ -595,10 +548,6 @@
       <button type="button" data-tab="keychains" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
         <span class="text-lg leading-none">🔑</span>
         <span class="text-[11px] font-bold mt-1">Llaveros</span>
-      </button>
-      <button type="button" data-tab="stickers" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl border-2 border-transparent transition-all">
-        <span class="text-lg leading-none">🎨</span>
-        <span class="text-[11px] font-bold mt-1">Stickers</span>
       </button>
     </nav>
 
@@ -2503,7 +2452,7 @@
         SFX.secretUnlock();
       }
 
-      /* ==================== 10. UI DE ARMARIO, LLAVEROS (FRAGMENT + DELEGACIÓN) & STICKERS ==================== */
+      /* ==================== 10. UI DE ARMARIO, LLAVEROS (FRAGMENT + DELEGACIÓN) ==================== */
       let wardrobeBounce = 0;
       const wardrobeHearts = [];
 
@@ -2569,14 +2518,14 @@
         const action = btn.dataset.accAction;
         if (action === 'equip') {
           state.equippedAcc = id; saveState(); SFX.equip(); wardrobeBounce = 1;
-          renderWardrobeGrid(); renderHubAmbar(); renderStickerPreview();
+          renderWardrobeGrid(); renderHubAmbar();
         } else if (action === 'buy') {
           const acc = ACCESSORY_SHOP.find(a => a.id === id);
           if (!acc) return;
           if (state.clovers < acc.price) { SFX.error(); showToast(`Necesitas ${acc.price.toLocaleString('es-CL')} 🍀`); return; }
           state.clovers -= acc.price; state.unlockedAcc.push(id); state.equippedAcc = id;
           saveState(); updateGlobalUI(); SFX.equip(); wardrobeBounce = 1;
-          renderWardrobeGrid(); renderHubAmbar(); renderStickerPreview();
+          renderWardrobeGrid(); renderHubAmbar();
           showToast(`¡${acc.name} desbloqueado!`);
         }
       });
@@ -2629,87 +2578,8 @@
         if (!card) return;
         const id = card.dataset.equipColor;
         state.equippedColor = id; saveState(); SFX.equip();
-        renderKeychains(); renderWardrobeGrid(); renderHubAmbar(); renderStickerPreview();
+        renderKeychains(); renderWardrobeGrid(); renderHubAmbar();
         showToast(`¡${getColorway(id).name} equipado!`);
-      });
-
-      // Stickers (Debounce 120ms en preview + Render 1080x1080 solo al descargar)
-      const STICKER_MOODS = [{ id: 'happy', label: 'Feliz' }, { id: 'normal', label: 'Tierna' }, { id: 'surprised', label: 'Sorpresa' }, { id: 'dizzy', label: 'Mareada' }];
-      const STICKER_BGS = [{ id: 'transparent', color: 'transparent' }, { id: 'cream', color: '#FBF9F4' }, { id: 'sage', color: '#D9EFE1' }, { id: 'blue', color: '#E3F2FC' }, { id: 'pink', color: '#FCE8EE' }, { id: 'yellow', color: '#FFF3C4' }];
-      let stickerMood = 'happy', stickerBg = '#FBF9F4', stickerDebounce = null;
-
-      function initStickerControls() {
-        $('stickerMoodBtns').innerHTML = STICKER_MOODS.map(m => `<button type="button" data-mood="${m.id}" class="py-1.5 rounded-xl border-2 text-[11px] font-bold ${m.id === stickerMood ? 'bg-[#D9EFE1] border-[#4A3B32]' : 'bg-white border-[#DFD7C6]'}">${m.label}</button>`).join('');
-        $('stickerBgBtns').innerHTML = STICKER_BGS.map(bg => `<button type="button" data-bg="${bg.color}" class="w-9 h-9 rounded-full border-2 ${bg.color === stickerBg ? 'border-[#4A3B32] scale-110 shadow-[0_2px_0_#4A3B32]' : 'border-[#CFC6B8]'} ${bg.id === 'transparent' ? 'checker-bg' : ''}" ${bg.id !== 'transparent' ? `style="background:${bg.color}"` : ''}></button>`).join('');
-      }
-
-      function drawStickerToCanvas(canvas) {
-        const ctx = canvas.getContext('2d');
-        const W = canvas.width, H = canvas.height, k = W / 800;
-        ctx.clearRect(0, 0, W, H);
-        if (stickerBg !== 'transparent') {
-          ctx.fillStyle = stickerBg; ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = 'rgba(74, 59, 50, 0.14)'; ctx.lineWidth = 7 * k; ctx.setLineDash([16 * k, 14 * k]);
-          ctx.strokeRect(32 * k, 32 * k, W - 64 * k, H - 64 * k); ctx.setLineDash([]);
-        }
-        drawClover4(ctx, 130 * k, 145 * k, 24 * k, false);
-        drawClover4(ctx, W - 130 * k, 175 * k, 20 * k, true);
-        drawWaterDrop(ctx, 135 * k, H - 200 * k, 18 * k);
-        drawClover4(ctx, W - 130 * k, H - 190 * k, 22 * k, false);
-        ctx.fillStyle = INK; ctx.font = `700 ${Math.round(34 * k)}px Fredoka, sans-serif`; ctx.textAlign = 'center';
-        ctx.fillText('TOMUGO', W / 2, 102 * k);
-        drawAmbar(ctx, W / 2, H / 2 - 12 * k, 3.55 * k, state.equippedColor, state.equippedAcc, { mood: stickerMood });
-        const phrase = $('stickerPhraseInput').value.trim();
-        if (phrase) {
-          ctx.fillStyle = INK; ctx.font = `700 ${Math.round(40 * k)}px Fredoka, sans-serif`;
-          ctx.fillText(phrase, W / 2, H - 95 * k);
-        }
-      }
-
-      const renderStickerPreview = () => drawStickerToCanvas($('stickerCanvas'));
-
-      $('stickerMoodBtns').addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-mood]');
-        if (!b) return;
-        stickerMood = b.dataset.mood; SFX.click(); initStickerControls(); renderStickerPreview();
-      });
-      $('stickerBgBtns').addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-bg]');
-        if (!b) return;
-        stickerBg = b.dataset.bg; SFX.click(); initStickerControls(); renderStickerPreview();
-      });
-      $('stickerPhraseInput').addEventListener('input', () => {
-        clearTimeout(stickerDebounce);
-        stickerDebounce = setTimeout(renderStickerPreview, 120);
-      });
-      $('presetPhraseWrap').addEventListener('click', (e) => {
-        const b = e.target.closest('.preset-phrase');
-        if (!b) return;
-        $('stickerPhraseInput').value = b.textContent; SFX.click(); renderStickerPreview();
-      });
-      $('downloadStickerBtn').addEventListener('click', () => {
-        const off = document.createElement('canvas');
-        off.width = 1080; off.height = 1080;
-        drawStickerToCanvas(off);
-        const fileName = `TOMUGO-Ambar-${state.equippedColor}.png`;
-        const fallbackDownload = () => {
-          const a = document.createElement('a');
-          a.download = fileName;
-          a.href = off.toDataURL('image/png');
-          a.click();
-          SFX.secretUnlock();
-          showToast('¡Sticker PNG 1080×1080 descargado!');
-        };
-        const isTouch = window.matchMedia('(pointer: coarse)').matches;
-        if (!isTouch || !navigator.canShare || !window.File) { fallbackDownload(); return; }
-        off.toBlob(blob => {
-          if (!blob) { fallbackDownload(); return; }
-          const file = new File([blob], fileName, { type: 'image/png' });
-          if (!navigator.canShare({ files: [file] })) { fallbackDownload(); return; }
-          navigator.share({ files: [file], title: 'Sticker TOMUGO' })
-            .then(() => { SFX.secretUnlock(); showToast('¡Sticker listo para guardar o enviar!'); })
-            .catch(err => { if (err && err.name !== 'AbortError') fallbackDownload(); });
-        }, 'image/png');
       });
 
       /* ==================== 11. NAVEGACIÓN, EVENTOS GLOBALES & BUCLE PRINCIPAL ==================== */
@@ -2767,7 +2637,6 @@
         if (tab === 'garden') renderGarden();
         if (tab === 'wardrobe') renderWardrobeGrid();
         if (tab === 'keychains') renderKeychains();
-        if (tab === 'stickers') renderStickerPreview();
       }
 
       $('bottomNav').addEventListener('click', (e) => {
@@ -2813,7 +2682,7 @@
           if (currentRevealedSecret.type === 'color') state.equippedColor = currentRevealedSecret.item.id;
           else state.equippedAcc = currentRevealedSecret.item.id;
           saveState(); SFX.equip();
-          renderKeychains(); renderWardrobeGrid(); renderHubAmbar(); renderStickerPreview();
+          renderKeychains(); renderWardrobeGrid(); renderHubAmbar();
         }
         $('secretUnlockModal').classList.add('hidden'); $('secretUnlockModal').classList.remove('flex');
         if (secretQueue.length > 0) setTimeout(showNextSecretModal, 220);
@@ -3420,8 +3289,6 @@
       updateGlobalUI();
       checkResumeBanner();
       renderHubAmbar();
-      initStickerControls();
-      renderStickerPreview();
       if (state.bgmOn) startBGM();
       setTimeout(checkDailyGift, 700);
       if (rafId) cancelAnimationFrame(rafId);
