@@ -1909,8 +1909,9 @@
             checkCanvasMilestonesAndPhase();
           }
 
-          // Spawner con separación mínima dinámica >= Math.max(250, runSpeed * 0.92)
-          const minGap = Math.max(250, runSpeed * 0.92);
+          // Spawner con separación mínima dinámica (más corta en Normal y Reto)
+          const gapFactor = state.difficulty === 'hard' ? 0.84 : (state.difficulty === 'normal' ? 0.88 : 0.92);
+          const minGap = Math.max(250, runSpeed * gapFactor);
           let rightmostX = -999;
           for (let i = 0; i < gItems.length; i++) {
             if (gItems[i].isObs && gItems[i].x > rightmostX) rightmostX = gItems[i].x;
@@ -1918,7 +1919,29 @@
           gSpawnTimer -= dt;
           if (gSpawnTimer <= 0 && (cw + 35 - rightmostX) >= minGap) {
             const r = Math.random();
-            if (r < 0.36) {
+            // Patrones extra según dificultad y avance: doble hongo, torre de piedras y combo hongo + abeja
+            const isHard = state.difficulty === 'hard', isNormal = state.difficulty === 'normal';
+            const prog = gPhase + late;
+            const pDouble = isHard ? 0.2 : (isNormal ? (prog >= 1 ? 0.18 : 0.1) : (prog >= 1 ? 0.1 : 0));
+            const pTower = isHard ? 0.16 : (isNormal && prog >= 1 ? 0.12 : (prog >= 2 ? 0.06 : 0));
+            const pCombo = isHard ? (prog >= 1 ? 0.16 : 0.1) : (isNormal && prog >= 2 ? 0.1 : 0);
+            const rp = Math.random();
+            if (rp < pDouble) {
+              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
+              gItems.push({ x: cw + 69, y: groundY + 26, type: Math.random() < 0.5 ? 'mushroom' : 'stone', r: 16, isObs: true, warnTimer: 0 });
+              if (Math.random() < 0.7) gItems.push({ x: cw + 52, y: groundY - 74, type: 'clover4', r: 15, isObs: false });
+            } else if (rp < pDouble + pTower) {
+              // Torre de piedras: con 3 de alto conviene el doble salto
+              const h = isHard && prog >= 1 ? 3 : 2;
+              for (let k = 0; k < h; k++) gItems.push({ x: cw + 35, y: groundY + 26 - k * 30, type: 'stone', r: 16, isObs: true, warnTimer: 0 });
+              gItems.push({ x: cw + 35, y: groundY + 26 - h * 30 - 34, type: 'clover4', r: 15, isObs: false });
+            } else if (rp < pDouble + pTower + pCombo) {
+              // Combo: salta el hongo y agáchate para la abeja que viene detrás (con aviso "!")
+              const lag = 0.95;
+              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
+              gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6 + lag, t: 0 });
+              gSpawnTimer = 0.6 + lag;
+            } else if (r < 0.36) {
               // Abeja con aviso "!" de 0.6s a altura de cabeza (se esquiva agachándose)
               gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6, t: 0 });
             } else {
@@ -1926,7 +1949,7 @@
               gItems.push({ x: cw + 35, y: groundY + 26, type: obsType, r: 16, isObs: true, warnTimer: 0 });
               if (Math.random() < 0.65) gItems.push({ x: cw + 35, y: groundY - 62, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false });
             }
-            gSpawnTimer = Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3));
+            gSpawnTimer = Math.max(gSpawnTimer, Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3)));
           }
 
           const hitY = ambar.duckTimer > 0 ? ambar.y + 18 : ambar.y + 2;
