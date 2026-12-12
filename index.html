@@ -391,7 +391,7 @@
                 </div>
                 <div class="min-w-0">
                   <h3 class="font-bold text-sm leading-tight truncate">Memoria Pastel</h3>
-                  <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">12 doodles SVG, vista previa 1.6s y Brisa traviesa</p>
+                  <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">12 doodles SVG, vista previa y Brisa traviesa cada vez más rápidas</p>
                   <span class="inline-block mt-0.5 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-memory">0</span></span>
                 </div>
               </div>
@@ -765,6 +765,11 @@
         normal: { label: 'Normal', mult: 1.5, speed: 1.14, spawn: 0.90, memTime: 46 },
         hard:   { label: 'Reto',   mult: 2.5, speed: 1.36, spawn: 0.74, memTime: 38 }
       };
+
+      // Dificultad continua: sube rápido el 1.er minuto y medio y luego sigue subiendo sin techo (curva logarítmica).
+      const speedRamp = t => Math.min(t * 0.014, 1.35) + (t > 96 ? 0.5 * Math.log1p((t - 96) / 45) : 0);
+      // Presión extra (0 → crece siempre) para acortar intervalos de aparición con el tiempo.
+      const lateRamp = t => (t > 60 ? Math.log1p((t - 60) / 60) : 0);
 
       const PHASES = [
         { id: 0, name: 'Mañana',               bg: [251, 249, 244], mult: 1 },
@@ -1198,9 +1203,33 @@
         ctx.beginPath(); ctx.moveTo(-3.5, 0); ctx.lineTo(3.5, 0); ctx.moveTo(0, -3.5); ctx.lineTo(0, 3.5); ctx.stroke();
         ctx.restore();
 
-        // Accesorio Canvas rápido
-        if (accId && accId !== 'none') drawAccCanvas(ctx, accId, outline);
+        // Accesorio: se dibuja desde el mismo SVG de las tarjetas para que se vea idéntico
+        if (accId && accId !== 'none') {
+          const accImg = getAccImage(accId, outline);
+          if (accImg && accImg.complete && accImg.naturalWidth > 0) ctx.drawImage(accImg, -ACC_IMG_BOX, -ACC_IMG_BOX, ACC_IMG_BOX * 2, ACC_IMG_BOX * 2);
+          else drawAccCanvas(ctx, accId, outline);
+        }
         ctx.restore();
+      }
+
+      // Caché de imágenes de accesorios (SVG -> Image) para dibujar en canvas
+      const ACC_IMG_BOX = 64;
+      const accImgCache = new Map();
+      function getAccImage(accId, outline) {
+        const key = `${accId}|${outline}`;
+        let img = accImgCache.get(key);
+        if (img) return img;
+        const inner = getAccSVG(accId, outline);
+        if (!inner) return null;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${-ACC_IMG_BOX} ${-ACC_IMG_BOX} ${ACC_IMG_BOX * 2} ${ACC_IMG_BOX * 2}">${inner}</svg>`;
+        img = new Image();
+        img.decoding = 'async';
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        accImgCache.set(key, img);
+        return img;
+      }
+      function preloadAccImages() {
+        ALL_ACCESSORIES.forEach(a => { if (a.id !== 'none') getAccImage(a.id, INK); });
       }
 
       function drawAccCanvas(ctx, accId, outline) {
@@ -1463,7 +1492,7 @@
           hudCache.score = gScore;
           $('canvasScoreHud').textContent = gScore.toLocaleString('es-CL');
         }
-        const sp = `x${(1 + Math.min(gElapsed * 0.014, 1.35) + gPhase * 0.15).toFixed(1)}`;
+        const sp = `x${(1 + speedRamp(gElapsed) + gPhase * 0.15).toFixed(1)}`;
         if (force || hudCache.speed !== sp) {
           hudCache.speed = sp;
           $('canvasSpeedPill').textContent = sp;
@@ -1528,11 +1557,12 @@
         const w = 78;
         const x = 16 + Math.random() * Math.max(20, cw - w - 32);
         const mat = gScore >= 2000 ? 'cloud' : (gScore >= 800 ? 'glass' : 'wood');
-        const moving = !forceSolid && Math.random() < (gScore >= 400 ? 0.34 : 0.14);
-        const fragile = !forceSolid && !moving && Math.random() < (gScore >= 300 ? 0.24 : 0.10);
+        const tier = Math.log1p(gScore / 4000); // sigue subiendo con el puntaje
+        const moving = !forceSolid && Math.random() < Math.min(0.55, (gScore >= 400 ? 0.34 : 0.14) + tier * 0.05);
+        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.45, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05);
         const hasSpring = !fragile && Math.random() < 0.14;
         const item = !hasSpring && Math.random() < 0.42 ? (Math.random() < 0.28 ? 'gold' : 'clover') : null;
-        return { x, y, w, h: 14, mat, moving, vx: moving ? (Math.random() < 0.5 ? 1 : -1) * (65 + Math.random() * 55) : 0, fragile, shake: 0, falling: false, hasSpring, item };
+        return { x, y, w, h: 14, mat, moving, vx: moving ? (Math.random() < 0.5 ? 1 : -1) * (65 + Math.random() * 55) * (1 + Math.min(0.8, tier * 0.18)) : 0, fragile, shake: 0, falling: false, hasSpring, item };
       }
 
       function startCanvasGame(type, saved = null) {
@@ -1652,7 +1682,8 @@
         ambar.sy += (targetSy - ambar.sy) * Math.min(1, dt * 13);
         if (ambar.moodTimer > 0) { ambar.moodTimer -= dt; if (ambar.moodTimer <= 0) ambar.mood = 'normal'; }
 
-        const speedMult = (1 + Math.min(gElapsed * 0.014, 1.35) + gPhase * 0.15) * diff.speed;
+        const speedMult = (1 + speedRamp(gElapsed) + gPhase * 0.15) * diff.speed;
+        const late = lateRamp(gElapsed);
 
         if (activeGame === 'sky') {
           if (skyGoldModeTimer > 0) skyGoldModeTimer = Math.max(0, skyGoldModeTimer - dt);
@@ -1733,7 +1764,8 @@
 
           // Generar nuevas plataformas con brecha <80% del salto máximo (maxJump ~145px -> gap 74-96px)
           while (minPlatY > -20) {
-            minPlatY -= 74 + Math.random() * 22;
+            const gapExtra = Math.min(26, Math.log1p(gScore / 3000) * 9);
+            minPlatY -= 74 + gapExtra + Math.random() * 22;
             skyPlats.push(makeSkyPlat(minPlatY, false));
           }
 
@@ -1748,11 +1780,11 @@
               const baseVy = hType === 'stone' ? 280 : (hType === 'acorn' ? 245 : 205);
               skyHazards.push({
                 x: hx, y: -26,
-                vy: baseVy * Math.min(1.65, diff.speed + gPhase * 0.16 + gElapsed * 0.004),
+                vy: baseVy * (Math.min(1.65, diff.speed + gPhase * 0.16 + gElapsed * 0.004) + late * 0.22),
                 type: hType, r: hType === 'darkcloud' ? 19 : 15, warnTimer: 0.55
               });
               const minInt = state.difficulty === 'hard' ? 0.85 : (state.difficulty === 'normal' ? 1.15 : 1.45);
-              skyHazardTimer = Math.max(minInt, (2.55 - gPhase * 0.42 - Math.min(gElapsed * 0.012, 0.7)) * diff.spawn);
+              skyHazardTimer = Math.max(minInt / (1 + late * 0.35), (2.55 - gPhase * 0.42 - Math.min(gElapsed * 0.012, 0.7)) * diff.spawn / (1 + late * 0.35));
             }
           }
           for (let i = skyHazards.length - 1; i >= 0; i--) {
@@ -1788,7 +1820,7 @@
             const x = 32 + Math.random() * (cw - 64);
             const r = Math.random();
             let type = 'water', vy = 165, rotSpeed = 0, sway = 0, rad = 16;
-            const hazardChance = Math.min(0.42, 0.18 + gElapsed * 0.003);
+            const hazardChance = Math.min(0.62, Math.min(0.42, 0.18 + gElapsed * 0.003) + late * 0.06);
             if (r < hazardChance) {
               const hr = Math.random();
               if (gScore >= 700 && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
@@ -1805,7 +1837,7 @@
               if (gPhase >= 1 && Math.random() < 0.42) sway = 36;
             }
             gItems.push({ x, baseX: x, y: -26, vy: vy * speedMult, type, r: rad, rot: 0, rotSpeed, sway, t: Math.random() * 6 });
-            gSpawnTimer = Math.max(0.24, (0.76 - gElapsed * 0.0045 - gPhase * 0.08) * diff.spawn);
+            gSpawnTimer = Math.max(0.24 / (1 + late * 0.3), (0.76 - gElapsed * 0.0045 - gPhase * 0.08) * diff.spawn);
           }
 
           for (let i = gItems.length - 1; i >= 0; i--) {
@@ -1894,7 +1926,7 @@
               gItems.push({ x: cw + 35, y: groundY + 26, type: obsType, r: 16, isObs: true, warnTimer: 0 });
               if (Math.random() < 0.65) gItems.push({ x: cw + 35, y: groundY - 62, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false });
             }
-            gSpawnTimer = Math.max(0.55, (1.15 - gPhase * 0.12) * diff.spawn);
+            gSpawnTimer = Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3));
           }
 
           const hitY = ambar.duckTimer > 0 ? ambar.y + 18 : ambar.y + 2;
@@ -2205,7 +2237,7 @@
           if (memLevel >= 3 && !memLock && !memFirst) {
             memBreezeTimer--;
             if (memBreezeTimer <= 0) {
-              memBreezeTimer = memLevel >= 5 ? 10 : (memLevel === 4 ? 12 : 14);
+              memBreezeTimer = memBreezeInterval(memLevel);
               triggerMemoryWindSwap(tok);
             }
           }
@@ -2218,6 +2250,11 @@
         }, 1000);
       }
 
+      // Memoria: la brisa llega cada vez más seguido y el tiempo extra por nivel va bajando.
+      const memBreezeInterval = lvl => (lvl >= 5 ? Math.max(5, 10 - Math.floor((lvl - 5) / 2)) : (lvl === 4 ? 12 : 14));
+      const memLevelTimeBonus = lvl => Math.max(10, 24 - lvl * 1.5) | 0;
+      const memPreviewMs = lvl => Math.max(700, 1600 - Math.max(0, lvl - 4) * 150);
+
       function setupMemoryLevel(restoredCards = null, tok = memSessionToken) {
         const phaseIdx = memLevel >= 4 ? 2 : (memLevel >= 2 ? 1 : 0);
         currentAmbientPhase = phaseIdx;
@@ -2229,7 +2266,7 @@
         const pairs = memLevel === 1 ? 6 : (memLevel <= 3 ? 8 : 10);
         memTotalPairs = pairs;
         memFirst = null; memLock = false;
-        memBreezeTimer = memLevel >= 5 ? 10 : (memLevel === 4 ? 12 : 14);
+        memBreezeTimer = memBreezeInterval(memLevel);
 
         let deck;
         if (restoredCards && restoredCards.length === pairs * 2) {
@@ -2254,17 +2291,18 @@
         grid.innerHTML = '';
         grid.appendChild(frag);
 
-        // Vista previa de 1.6s al iniciar nivel nuevo
+        // Vista previa al iniciar nivel nuevo (más corta en niveles altos)
+        const previewMs = memPreviewMs(memLevel);
         if (!restoredCards) {
           memPreviewing = true;
-          $('memComboBanner').textContent = '¡Memoriza los doodles! (1.6s)';
+          $('memComboBanner').textContent = `¡Memoriza los doodles! (${(previewMs / 1000).toFixed(1)}s)`;
           Array.from(grid.children).forEach(c => c.classList.add('flipped'));
           addMemTimeout(() => {
             if (tok !== memSessionToken) return;
             Array.from(grid.children).forEach(c => { if (!c.classList.contains('matched')) c.classList.remove('flipped'); });
             memPreviewing = false;
             $('memComboBanner').textContent = memLevel >= 3 ? '¡Cuidado con la Brisa traviesa!' : '¡Encuentra los pares!';
-          }, 1600);
+          }, previewMs);
         } else {
           memPreviewing = false;
           $('memComboBanner').textContent = 'Partida reanudada';
@@ -2325,7 +2363,7 @@
           }
           if (memMatches === memTotalPairs) {
             const bonus = memTimeLeft * 12;
-            memScore += bonus; memLevel++; memTimeLeft += 22;
+            memScore += bonus; memLevel++; memTimeLeft += memLevelTimeBonus(memLevel);
             showBigMilestone(`¡NIVEL ${memLevel}! (+${bonus})`, true);
             addMemTimeout(() => { if (activeGame === 'memory' && tok === memSessionToken) setupMemoryLevel(null, tok); }, 620);
           }
@@ -3289,6 +3327,7 @@
       updateGlobalUI();
       checkResumeBanner();
       renderHubAmbar();
+      preloadAccImages();
       if (state.bgmOn) startBGM();
       setTimeout(checkDailyGift, 700);
       if (rafId) cancelAnimationFrame(rafId);

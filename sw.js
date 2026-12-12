@@ -1,6 +1,6 @@
 // Service worker de TOMUGO: deja el juego disponible sin conexión.
 // Sube el número de versión cuando cambies archivos para que los teléfonos descarguen la versión nueva.
-const VERSION = 'tomugo-v4';
+const VERSION = 'tomugo-v5';
 const CORE = [
   './',
   './index.html',
