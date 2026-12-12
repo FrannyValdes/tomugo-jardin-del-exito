@@ -1820,19 +1820,26 @@
             const x = 32 + Math.random() * (cw - 64);
             const r = Math.random();
             let type = 'water', vy = 165, rotSpeed = 0, sway = 0, rad = 16;
-            const hazardChance = Math.min(0.62, Math.min(0.42, 0.18 + gElapsed * 0.003) + late * 0.06);
+            const rainMode = state.difficulty === 'hard'
+              ? { base: 0.28, cap: 0.52, stoneAt: 0, logAt: 0, help: 0.6 }
+              : (state.difficulty === 'normal' ? { base: 0.22, cap: 0.46, stoneAt: 400, logAt: 150, help: 0.85 } : { base: 0.16, cap: 0.38, stoneAt: 700, logAt: 300, help: 1.2 });
+            const hazardChance = Math.min(0.62, Math.min(rainMode.cap, rainMode.base + gElapsed * 0.003) + late * 0.06);
             if (r < hazardChance) {
               const hr = Math.random();
-              if (gScore >= 700 && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
-              else if (gScore >= 300 && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
+              if (gScore >= rainMode.stoneAt && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
+              else if (gScore >= rainMode.logAt && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
               else { type = 'darkcloud'; vy = 155; sway = 26; rad = 20; }
+              // En Reto los peligros zigzaguean desde la Tarde
+              if (state.difficulty === 'hard' && gPhase >= 1 && sway === 0 && Math.random() < 0.4) sway = 30;
             } else {
               const br = Math.random();
-              if (br < 0.045) { type = 'magnet'; vy = 160; rad = 15; }
-              else if (!gHasShield && br < 0.085) { type = 'shield'; vy = 160; rad = 15; }
-              else if (gLives < 3 && br < 0.12) { type = 'heart'; vy = 150; rad = 15; }
-              else if (br < 0.22) { type = 'golden'; vy = 220; rad = 17; }
-              else if (br < 0.62) { type = 'clover4'; vy = 175; rad = 16; }
+              // Ayudas (imán, escudo, vida): más en Suave, menos en Reto
+              const hM = 0.045 * rainMode.help, hS = hM + 0.04 * rainMode.help, hH = hS + 0.035 * rainMode.help;
+              if (br < hM) { type = 'magnet'; vy = 160; rad = 15; }
+              else if (!gHasShield && br < hS) { type = 'shield'; vy = 160; rad = 15; }
+              else if (gLives < 3 && br < hH) { type = 'heart'; vy = 150; rad = 15; }
+              else if (br < hH + 0.1) { type = 'golden'; vy = 220; rad = 17; }
+              else if (br < hH + 0.5) { type = 'clover4'; vy = 175; rad = 16; }
               else { type = 'water'; vy = 160; rad = 15; }
               if (gPhase >= 1 && Math.random() < 0.42) sway = 36;
             }
@@ -2257,7 +2264,7 @@
           if (activeGame !== 'memory' || tok !== memSessionToken || memPreviewing || document.hidden || gPaused) return;
           memTimeLeft--;
           $('memTimer').textContent = memTimeLeft;
-          if (memLevel >= 3 && !memLock && !memFirst) {
+          if (memLevel >= memMode().breezeFrom && !memLock && !memFirst) {
             memBreezeTimer--;
             if (memBreezeTimer <= 0) {
               memBreezeTimer = memBreezeInterval(memLevel);
@@ -2274,9 +2281,21 @@
       }
 
       // Memoria: la brisa llega cada vez más seguido y el tiempo extra por nivel va bajando.
-      const memBreezeInterval = lvl => (lvl >= 5 ? Math.max(5, 10 - Math.floor((lvl - 5) / 2)) : (lvl === 4 ? 12 : 14));
-      const memLevelTimeBonus = lvl => Math.max(10, 24 - lvl * 1.5) | 0;
-      const memPreviewMs = lvl => Math.max(700, 1600 - Math.max(0, lvl - 4) * 150);
+      // Y cada modo cambia el tablero: Normal y Reto tienen más pares, brisa antes y más seguida, menos vista previa y menos tiempo extra.
+      const MEM_MODE = {
+        easy:   { breezeFrom: 3, breezeMult: 1,    previewMs: 1600, bonusCut: 0, missPenalty: 0 },
+        normal: { breezeFrom: 2, breezeMult: 0.85, previewMs: 1250, bonusCut: 2, missPenalty: 0 },
+        hard:   { breezeFrom: 1, breezeMult: 0.7,  previewMs: 950,  bonusCut: 4, missPenalty: 2 }
+      };
+      const memMode = () => MEM_MODE[state.difficulty] || MEM_MODE.easy;
+      const memPairsFor = lvl => {
+        if (state.difficulty === 'hard') return lvl === 1 ? 8 : 10;
+        if (state.difficulty === 'normal') return lvl === 1 ? 6 : (lvl === 2 ? 8 : 10);
+        return lvl === 1 ? 6 : (lvl <= 3 ? 8 : 10);
+      };
+      const memBreezeInterval = lvl => Math.max(4, Math.round((lvl >= 5 ? Math.max(5, 10 - Math.floor((lvl - 5) / 2)) : (lvl === 4 ? 12 : 14)) * memMode().breezeMult));
+      const memLevelTimeBonus = lvl => Math.max(8, (24 - lvl * 1.5 - memMode().bonusCut) | 0);
+      const memPreviewMs = lvl => Math.max(600, memMode().previewMs - Math.max(0, lvl - 4) * 150);
 
       function setupMemoryLevel(restoredCards = null, tok = memSessionToken) {
         const phaseIdx = memLevel >= 4 ? 2 : (memLevel >= 2 ? 1 : 0);
@@ -2286,7 +2305,7 @@
         $('memScore').textContent = memScore.toLocaleString('es-CL');
         $('memTimer').textContent = memTimeLeft;
 
-        const pairs = memLevel === 1 ? 6 : (memLevel <= 3 ? 8 : 10);
+        const pairs = memPairsFor(memLevel);
         memTotalPairs = pairs;
         memFirst = null; memLock = false;
         memBreezeTimer = memBreezeInterval(memLevel);
@@ -2324,7 +2343,7 @@
             if (tok !== memSessionToken) return;
             Array.from(grid.children).forEach(c => { if (!c.classList.contains('matched')) c.classList.remove('flipped'); });
             memPreviewing = false;
-            $('memComboBanner').textContent = memLevel >= 3 ? '¡Cuidado con la Brisa traviesa!' : '¡Encuentra los pares!';
+            $('memComboBanner').textContent = memLevel >= memMode().breezeFrom ? '¡Cuidado con la Brisa traviesa!' : '¡Encuentra los pares!';
           }, previewMs);
         } else {
           memPreviewing = false;
@@ -2394,6 +2413,12 @@
         } else {
           memCombo = 0; memLock = true;
           const prev = memFirst;
+          const penalty = memMode().missPenalty;
+          if (penalty > 0 && memTimeLeft > penalty + 1) {
+            memTimeLeft -= penalty;
+            $('memTimer').textContent = memTimeLeft;
+            $('memComboBanner').textContent = `¡Ups! -${penalty}s (modo Reto)`;
+          }
           addMemTimeout(() => {
             if (tok !== memSessionToken) return;
             prev.classList.remove('flipped'); card.classList.remove('flipped');
