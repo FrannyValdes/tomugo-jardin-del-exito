@@ -377,7 +377,7 @@
                 </div>
                 <div class="min-w-0">
                   <h3 class="font-bold text-sm leading-tight truncate">Salto del Jardín</h3>
-                  <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">Swipe ↑ saltar y Swipe ↓ agacharse ante abejas</p>
+                  <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">Hasta 3 saltos en el aire • Swipe ↓ agacharse o caer rápido</p>
                   <span class="inline-block mt-0.5 text-[10px] font-bold bg-[#FBF9F4] border border-[#DFD7C6] rounded-full px-2 py-0.5">Récord: <span id="best-jump">0</span></span>
                 </div>
               </div>
@@ -1329,6 +1329,17 @@
         ctx.restore();
       }
 
+      // Tronco rodando (visto de frente: rueda con anillos)
+      function drawRollerLog(ctx, x, y, r, rot = 0) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        ctx.fillStyle = '#C79B71'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E6CEB5'; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.66, 0); ctx.stroke();
+        ctx.restore();
+      }
+
       function drawStoneDoodle(ctx, x, y, r) {
         ctx.save(); ctx.translate(x, y);
         ctx.fillStyle = '#A8A39D'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
@@ -1453,6 +1464,7 @@
       let gMagnetTimer = 0, gHasShield = false;
       let gBgRgb = [251, 249, 244];
       let gItems = [], gParticles = [], gFloats = [], gAmbient = [];
+      let skyFlyTimer = 6, rainBolts = [], rainBoltTimer = 6;
       let skyPlats = [], skyHazards = [], skyHazardTimer = 1.6, skyGoldStreak = 0, skyGoldModeTimer = 0;
       let controlHintTimer = null;
       const keys = { left: false, right: false };
@@ -1461,7 +1473,7 @@
 
       const ambar = {
         x: 180, targetX: 180, y: 450, vy: 0,
-        jumpsLeft: 2, coyoteTimer: 0, jumpBuffer: 0, duckTimer: 0,
+        jumpsLeft: 3, coyoteTimer: 0, jumpBuffer: 0, duckTimer: 0,
         spin: 0, invuln: 0, mood: 'normal', moodTimer: 0, sx: 1, sy: 1, tilt: 0
       };
 
@@ -1559,8 +1571,9 @@
         const mat = gScore >= 2000 ? 'cloud' : (gScore >= 800 ? 'glass' : 'wood');
         const tier = Math.log1p(gScore / 4000); // sigue subiendo con el puntaje
         const moving = !forceSolid && Math.random() < Math.min(0.55, (gScore >= 400 ? 0.34 : 0.14) + tier * 0.05);
-        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.45, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05);
-        const hasSpring = !fragile && Math.random() < 0.14;
+        const modeFrag = state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.04 : 0);
+        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.5, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05 + modeFrag);
+        const hasSpring = !fragile && Math.random() < (state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.12 : 0.16));
         const item = !hasSpring && Math.random() < 0.42 ? (Math.random() < 0.28 ? 'gold' : 'clover') : null;
         return { x, y, w, h: 14, mat, moving, vx: moving ? (Math.random() < 0.5 ? 1 : -1) * (65 + Math.random() * 55) * (1 + Math.min(0.8, tier * 0.18)) : 0, fragile, shake: 0, falling: false, hasSpring, item };
       }
@@ -1593,7 +1606,7 @@
         gItems = saved && Array.isArray(saved.items) ? saved.items : [];
         skyPlats = saved && Array.isArray(saved.skyPlats) ? saved.skyPlats : [];
         skyHazards = saved && Array.isArray(saved.skyHazards) ? saved.skyHazards : [];
-        skyHazardTimer = 1.4;
+        skyHazardTimer = 1.4; skyFlyTimer = 6; rainBolts = []; rainBoltTimer = 6;
         gParticles.length = 0; gFloats.length = 0; gAmbient.length = 0;
 
         for (let i = 0; i < 14; i++) {
@@ -1605,7 +1618,7 @@
 
         if (saved && saved.ambar) {
           ambar.x = saved.ambar.x; ambar.targetX = saved.ambar.targetX;
-          ambar.y = saved.ambar.y; ambar.vy = saved.ambar.vy || 0; ambar.jumpsLeft = saved.ambar.jumpsLeft ?? 2;
+          ambar.y = saved.ambar.y; ambar.vy = saved.ambar.vy || 0; ambar.jumpsLeft = saved.ambar.jumpsLeft ?? 3;
         } else if (type === 'sky') {
           ambar.x = cw / 2; ambar.targetX = cw / 2; ambar.y = ch - 110; ambar.vy = -560;
           skyPlats = [];
@@ -1614,7 +1627,7 @@
         } else if (type === 'rain') {
           ambar.x = cw / 2; ambar.targetX = cw / 2; ambar.y = ch - 76;
         } else {
-          ambar.x = cw * 0.24; ambar.y = ch - 92; ambar.vy = 0; ambar.jumpsLeft = 2;
+          ambar.x = cw * 0.24; ambar.y = ch - 92; ambar.vy = 0; ambar.jumpsLeft = 3;
         }
 
         // Tip breve de controles (se oculta a los 3.2s)
@@ -1622,7 +1635,7 @@
         const hintMap = {
           sky: 'Arrastra o A/D • 3 Dorados = Modo Dorado x3',
           rain: 'Arrastra o A/D • Atrapa tréboles, Imán y Escudo',
-          jump: 'Swipe ↑ / Tap Saltar • Swipe ↓ Agacharse'
+          jump: 'Tap Saltar (hasta 3 en el aire) • Swipe ↓ Agacharse / caer rápido'
         };
         $('controlHintText').textContent = hintMap[type];
         hint.classList.remove('hidden', 'opacity-0');
@@ -1633,13 +1646,116 @@
         saveActiveRun();
       }
 
+      // ===== Salto del Jardín: catálogo de patrones según dificultad y avance =====
+      // Cada patrón devuelve cuántos segundos ocupa. Los objetos con retraso esperan en el borde (invisibles)
+      // y los que llevan aviso muestran "!" a su altura durante los últimos 0.6 s.
+      const JUMP_BEE_Y = { low: 16, mid: -22, high: -80 };
+      function spawnJumpPattern(groundY, runSpeed, late) {
+        const d = state.difficulty;
+        const prog = gPhase + late;
+        const hard = d === 'hard', normal = d === 'normal';
+        const add = (o, delay = 0) => {
+          const warn = !!o.warn, wd = o.warnDur || 0.6;
+          gItems.push(Object.assign({ x: cw + 35, isObs: true, t: 0 }, o, { warnTimer: delay + (warn ? wd : 0), showWarn: warn, warnDur: wd }));
+        };
+        const ground = (delay = 0, dx = 0, kind) => add({ x: cw + 35 + dx, y: groundY + 26, type: kind || (Math.random() < 0.55 ? 'mushroom' : 'stone'), r: 16 }, delay);
+        const bee = (lvl, delay = 0) => add({ y: groundY + JUMP_BEE_Y[lvl], baseY: groundY + JUMP_BEE_Y[lvl], type: 'bee', r: 14, bob: lvl === 'mid' ? 8 : 5, warn: true }, delay);
+        // El tronco rueda más rápido: se retrasa su salida para que llegue después del obstáculo anterior
+        const rollDelay = mul => ((cw + 35 - ambar.x) / runSpeed) * (1 - 1 / mul);
+        const treat = (y, delay = 0, dx = 0) => add({ x: cw + 35 + dx, y, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false }, delay);
+
+        const P = {
+          ground() { ground(); if (Math.random() < 0.65) treat(groundY - 62); return 0; },
+          beeMid() { bee('mid'); return 0.6; },
+          beeLow() { bee('low'); if (Math.random() < 0.5) treat(groundY - 70, 0.6); return 0.6; },
+          beeHigh() { bee('high'); treat(groundY + 8, 0.6); return 0.6; },
+          double() {
+            ground(0, 0, 'mushroom'); ground(0, 34);
+            if (Math.random() < 0.7) treat(groundY - 74, 0, 17);
+            return 0;
+          },
+          tower() {
+            const h = hard && prog >= 1 ? 3 : 2;
+            for (let k = 0; k < h; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 });
+            treat(groundY + 26 - h * 30 - 34);
+            return 0;
+          },
+          roller() {
+            const mul = hard ? 1.5 : (normal ? 1.38 : 1.25);
+            const dl = rollDelay(mul);
+            add({ y: groundY + 22, type: 'roller', r: 18, speedMul: mul, rot: 0, warn: true }, dl);
+            return dl + 0.6;
+          },
+          comboJumpDuck() { ground(0, 0, 'mushroom'); bee('mid', 0.95); return 1.55; },
+          comboDuckJump() { bee('mid'); bee('low', 1.0); return 1.6; },
+          comboHighThenJump() { bee('high'); ground(0.6 + 0.62); return 1.25; },
+          // Torres altas: 4-5 piedras piden doble salto; 8 piedras piden triple salto
+          tallTower() {
+            const h = Math.random() < 0.5 ? 4 : 5, wd = 0.8;
+            for (let k = 0; k < h; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 }, k === h - 1 ? 0 : wd);
+            gItems[gItems.length - 1].warn = true; gItems[gItems.length - 1].showWarn = true; gItems[gItems.length - 1].warnDur = wd; gItems[gItems.length - 1].warnTimer = wd;
+            treat(groundY + 26 - h * 30 - 34, wd);
+            return wd + 0.5;
+          },
+          giantTower() {
+            const h = 8, wd = 1.25;
+            for (let k = 0; k < h - 1; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 }, wd);
+            add({ y: groundY + 26 - (h - 1) * 30, type: 'stone', r: 16, warn: true, warnDur: wd });
+            add({ y: groundY + 26 - h * 30 - 36, type: 'golden', r: 16, isObs: false }, wd);
+            return wd + 0.9;
+          },
+          // Nubes negras a la altura del salto
+          cloudThenJump() {
+            add({ y: groundY - 92, baseY: groundY - 92, type: 'darkcloud', r: 19, bob: 4, warn: true });
+            ground(0.6 + 0.6);
+            return 1.25;
+          },
+          jumpThenDrop() {
+            // Salta el hongo y baja rápido (Swipe ↓) antes de la nube que viene justo detrás
+            ground(0, 0, 'mushroom');
+            add({ x: cw + 35 + runSpeed * 0.32, y: groundY - 95, baseY: groundY - 95, type: 'darkcloud', r: 19, bob: 3 });
+            return 0.4;
+          },
+          cloudTunnel() {
+            // Abeja baja (saltar) con nube encima: salto corto y caída rápida
+            bee('low');
+            add({ x: cw + 35 + runSpeed * 0.3, y: groundY - 100, baseY: groundY - 100, type: 'darkcloud', r: 19, bob: 3 }, 0.6);
+            return 0.9;
+          },
+          comboRollerBee() {
+            const mul = hard ? 1.5 : 1.38, dl = rollDelay(mul);
+            add({ y: groundY + 22, type: 'roller', r: 18, speedMul: mul, rot: 0, warn: true }, dl);
+            bee('mid', 1.0); return Math.max(dl, 1.0) + 0.6;
+          }
+        };
+
+        const w = hard
+          ? { ground: 2.5, beeMid: 1.8, beeLow: 1.8, beeHigh: 1.4, double: 1.3, roller: 2, tower: 1, comboJumpDuck: 1.2,
+              comboDuckJump: prog >= 1 ? 1.2 : 0, comboHighThenJump: prog >= 1 ? 1.2 : 0, comboRollerBee: prog >= 2 ? 1 : 0,
+              tallTower: 1.4, giantTower: prog >= 1 ? 1 : 0.4, cloudThenJump: 1.2, jumpThenDrop: 1.3, cloudTunnel: prog >= 1 ? 1 : 0 }
+          : normal
+          ? { ground: 4, beeMid: 2.5, beeLow: 2, beeHigh: prog >= 1 ? 1.4 : 0, double: 1.5, roller: prog >= 0.5 ? 1.5 : 0, tower: prog >= 1 ? 1 : 0,
+              comboJumpDuck: prog >= 1.5 ? 1 : 0, comboDuckJump: prog >= 2 ? 1 : 0, comboHighThenJump: prog >= 2 ? 1 : 0, comboRollerBee: 0,
+              tallTower: prog >= 0.5 ? 1.1 : 0, giantTower: prog >= 2 ? 0.6 : 0, cloudThenJump: 1, jumpThenDrop: prog >= 1 ? 1 : 0, cloudTunnel: prog >= 2 ? 0.8 : 0 }
+          : { ground: 5, beeMid: 3, beeLow: prog >= 1 ? 1.5 : 0, beeHigh: prog >= 2 ? 1 : 0, double: prog >= 1 ? 1 : 0, roller: prog >= 1 ? 1 : 0,
+              tower: prog >= 2 ? 0.6 : 0, comboJumpDuck: 0, comboDuckJump: 0, comboHighThenJump: 0, comboRollerBee: 0,
+              tallTower: prog >= 1 ? 0.6 : 0, giantTower: 0, cloudThenJump: prog >= 1 ? 0.8 : 0, jumpThenDrop: 0, cloudTunnel: 0 };
+        let total = 0; for (const k in w) total += w[k];
+        let pick = Math.random() * total;
+        for (const k in w) { pick -= w[k]; if (pick <= 0) return P[k](); }
+        return P.ground();
+      }
+
       function triggerJump() {
         if (activeGame !== 'jump') return;
         ambar.duckTimer = 0;
         if (ambar.jumpsLeft > 0 || ambar.coyoteTimer > 0) {
-          const isDouble = ambar.jumpsLeft === 1 && ambar.coyoteTimer <= 0;
-          ambar.vy = isDouble ? -520 : -575;
-          ambar.jumpsLeft = isDouble ? 0 : 1;
+          // 1.er salto desde el suelo; 2.º y 3.º en el aire (triple salto)
+          const fromGround = ambar.coyoteTimer > 0 || ambar.jumpsLeft >= 3;
+          const isDouble = !fromGround;
+          const airJump = fromGround ? 0 : (ambar.jumpsLeft === 2 ? 1 : 2);
+          ambar.vy = airJump === 0 ? -575 : (airJump === 1 ? -520 : -500);
+          ambar.jumpsLeft = airJump === 0 ? 2 : ambar.jumpsLeft - 1;
           ambar.coyoteTimer = 0; ambar.jumpBuffer = 0;
           ambar.sx = 0.84; ambar.sy = 1.22; ambar.mood = 'happy'; ambar.moodTimer = 0.26;
           if (isDouble) ambar.spin = Math.PI * 2;
@@ -1787,10 +1903,22 @@
               skyHazardTimer = Math.max(minInt / (1 + late * 0.35), (2.55 - gPhase * 0.42 - Math.min(gElapsed * 0.012, 0.7)) * diff.spawn / (1 + late * 0.35));
             }
           }
+          // Abejas que cruzan volando de lado (Normal desde 1.500 pts, Reto desde 500 pts)
+          const flyFrom = state.difficulty === 'hard' ? 500 : (state.difficulty === 'normal' ? 1500 : Infinity);
+          if (gScore >= flyFrom) {
+            skyFlyTimer -= dt;
+            if (skyFlyTimer <= 0) {
+              const fromLeft = Math.random() < 0.5;
+              const speed = (130 + Math.random() * 60) * (1 + late * 0.15) * (state.difficulty === 'hard' ? 1.15 : 1);
+              skyHazards.push({ x: fromLeft ? -20 : cw + 20, y: ch * (0.12 + Math.random() * 0.3), vy: 0, vx: fromLeft ? speed : -speed, type: 'flybee', r: 13, warnTimer: 0.8 });
+              skyFlyTimer = (state.difficulty === 'hard' ? 4.2 : 6.5) / (1 + late * 0.3) + Math.random() * 2;
+            }
+          }
           for (let i = skyHazards.length - 1; i >= 0; i--) {
             const ob = skyHazards[i];
             if (ob.warnTimer > 0) { ob.warnTimer -= dt; continue; }
             ob.y += ob.vy * dt;
+            if (ob.vx) { ob.x += ob.vx * dt; ob.t = (ob.t || 0) + dt; }
             if (Math.hypot(ob.x - ambar.x, ob.y - ambar.y) < ob.r + 22) {
               if (skyGoldModeTimer > 0) {
                 gScore += 250; SFX.golden();
@@ -1803,7 +1931,7 @@
                 return;
               }
             }
-            if (ob.y > ch + 45) skyHazards.splice(i, 1);
+            if (ob.y > ch + 45 || ob.x < -60 || ob.x > cw + 60) skyHazards.splice(i, 1);
           }
 
           if (ambar.y > ch + 55) { SFX.hazardHit(); finishGame('sky', gScore, gCloversEarned + Math.floor(gScore / 220), gPhase); return; }
@@ -1820,19 +1948,26 @@
             const x = 32 + Math.random() * (cw - 64);
             const r = Math.random();
             let type = 'water', vy = 165, rotSpeed = 0, sway = 0, rad = 16;
-            const hazardChance = Math.min(0.62, Math.min(0.42, 0.18 + gElapsed * 0.003) + late * 0.06);
+            const rainMode = state.difficulty === 'hard'
+              ? { base: 0.28, cap: 0.52, stoneAt: 0, logAt: 0, help: 0.6 }
+              : (state.difficulty === 'normal' ? { base: 0.22, cap: 0.46, stoneAt: 400, logAt: 150, help: 0.85 } : { base: 0.16, cap: 0.38, stoneAt: 700, logAt: 300, help: 1.2 });
+            const hazardChance = Math.min(0.62, Math.min(rainMode.cap, rainMode.base + gElapsed * 0.003) + late * 0.06);
             if (r < hazardChance) {
               const hr = Math.random();
-              if (gScore >= 700 && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
-              else if (gScore >= 300 && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
+              if (gScore >= rainMode.stoneAt && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
+              else if (gScore >= rainMode.logAt && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
               else { type = 'darkcloud'; vy = 155; sway = 26; rad = 20; }
+              // En Reto los peligros zigzaguean desde la Tarde
+              if (state.difficulty === 'hard' && gPhase >= 1 && sway === 0 && Math.random() < 0.4) sway = 30;
             } else {
               const br = Math.random();
-              if (br < 0.045) { type = 'magnet'; vy = 160; rad = 15; }
-              else if (!gHasShield && br < 0.085) { type = 'shield'; vy = 160; rad = 15; }
-              else if (gLives < 3 && br < 0.12) { type = 'heart'; vy = 150; rad = 15; }
-              else if (br < 0.22) { type = 'golden'; vy = 220; rad = 17; }
-              else if (br < 0.62) { type = 'clover4'; vy = 175; rad = 16; }
+              // Ayudas (imán, escudo, vida): más en Suave, menos en Reto
+              const hM = 0.045 * rainMode.help, hS = hM + 0.04 * rainMode.help, hH = hS + 0.035 * rainMode.help;
+              if (br < hM) { type = 'magnet'; vy = 160; rad = 15; }
+              else if (!gHasShield && br < hS) { type = 'shield'; vy = 160; rad = 15; }
+              else if (gLives < 3 && br < hH) { type = 'heart'; vy = 150; rad = 15; }
+              else if (br < hH + 0.1) { type = 'golden'; vy = 220; rad = 17; }
+              else if (br < hH + 0.5) { type = 'clover4'; vy = 175; rad = 16; }
               else { type = 'water'; vy = 160; rad = 15; }
               if (gPhase >= 1 && Math.random() < 0.42) sway = 36;
             }
@@ -1883,6 +2018,34 @@
             }
             if (it.y > ch + 40) gItems.splice(i, 1);
           }
+
+          // Rayos: aviso de columna y luego descarga (Normal desde la Noche, Reto desde la Tarde)
+          const boltPhase = state.difficulty === 'hard' ? 1 : (state.difficulty === 'normal' ? 2 : 99);
+          if (gPhase >= boltPhase) {
+            rainBoltTimer -= dt;
+            if (rainBoltTimer <= 0) {
+              const nearPlayer = Math.random() < 0.5;
+              const bx = nearPlayer ? Math.max(30, Math.min(cw - 30, ambar.x + (Math.random() - 0.5) * 60)) : 30 + Math.random() * (cw - 60);
+              rainBolts.push({ x: bx, warn: state.difficulty === 'hard' ? 0.85 : 1.05, strike: 0.25, hit: false });
+              rainBoltTimer = (state.difficulty === 'hard' ? 3.2 : 4.6) / (1 + late * 0.3) + Math.random() * 1.5;
+            }
+          }
+          for (let i = rainBolts.length - 1; i >= 0; i--) {
+            const b = rainBolts[i];
+            if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { SFX.hazardHit(); gShake = Math.max(gShake, 4); } continue; }
+            b.strike -= dt;
+            if (!b.hit && Math.abs(ambar.x - b.x) < 30 && ambar.invuln <= 0) {
+              b.hit = true;
+              if (gHasShield) { gHasShield = false; ambar.invuln = 1.0; addFloat(ambar.x, ambar.y - 40, '¡Escudo!', '#4C7EA6'); }
+              else {
+                gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
+                ambar.mood = 'surprised'; ambar.moodTimer = 0.55;
+                addFloat(ambar.x, ambar.y - 40, '-1 Vida', '#A84848');
+                if (gLives <= 0) { rainBolts.length = 0; finishGame('rain', gScore, gCloversEarned, gPhase); return; }
+              }
+            }
+            if (b.strike <= 0) rainBolts.splice(i, 1);
+          }
         } else if (activeGame === 'jump') {
           const groundY = ch - 92;
           const runSpeed = 230 * speedMult;
@@ -1896,7 +2059,7 @@
 
           if (ambar.y >= groundY) {
             if (ambar.vy > 120) { ambar.sx = 1.18; ambar.sy = 0.84; }
-            ambar.y = groundY; ambar.vy = 0; ambar.jumpsLeft = 2; ambar.coyoteTimer = 0.1; ambar.spin = 0;
+            ambar.y = groundY; ambar.vy = 0; ambar.jumpsLeft = 3; ambar.coyoteTimer = 0.1; ambar.spin = 0;
             ambar.tilt = ambar.duckTimer > 0 ? 0 : Math.sin(gElapsed * 14) * 0.05;
             if (ambar.jumpBuffer > 0) triggerJump();
           } else {
@@ -1918,38 +2081,8 @@
           }
           gSpawnTimer -= dt;
           if (gSpawnTimer <= 0 && (cw + 35 - rightmostX) >= minGap) {
-            const r = Math.random();
-            // Patrones extra según dificultad y avance: doble hongo, torre de piedras y combo hongo + abeja
-            const isHard = state.difficulty === 'hard', isNormal = state.difficulty === 'normal';
-            const prog = gPhase + late;
-            const pDouble = isHard ? 0.2 : (isNormal ? (prog >= 1 ? 0.18 : 0.1) : (prog >= 1 ? 0.1 : 0));
-            const pTower = isHard ? 0.16 : (isNormal && prog >= 1 ? 0.12 : (prog >= 2 ? 0.06 : 0));
-            const pCombo = isHard ? (prog >= 1 ? 0.16 : 0.1) : (isNormal && prog >= 2 ? 0.1 : 0);
-            const rp = Math.random();
-            if (rp < pDouble) {
-              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 69, y: groundY + 26, type: Math.random() < 0.5 ? 'mushroom' : 'stone', r: 16, isObs: true, warnTimer: 0 });
-              if (Math.random() < 0.7) gItems.push({ x: cw + 52, y: groundY - 74, type: 'clover4', r: 15, isObs: false });
-            } else if (rp < pDouble + pTower) {
-              // Torre de piedras: con 3 de alto conviene el doble salto
-              const h = isHard && prog >= 1 ? 3 : 2;
-              for (let k = 0; k < h; k++) gItems.push({ x: cw + 35, y: groundY + 26 - k * 30, type: 'stone', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 35, y: groundY + 26 - h * 30 - 34, type: 'clover4', r: 15, isObs: false });
-            } else if (rp < pDouble + pTower + pCombo) {
-              // Combo: salta el hongo y agáchate para la abeja que viene detrás (con aviso "!")
-              const lag = 0.95;
-              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6 + lag, t: 0 });
-              gSpawnTimer = 0.6 + lag;
-            } else if (r < 0.36) {
-              // Abeja con aviso "!" de 0.6s a altura de cabeza (se esquiva agachándose)
-              gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6, t: 0 });
-            } else {
-              const obsType = r < 0.68 ? 'mushroom' : 'stone';
-              gItems.push({ x: cw + 35, y: groundY + 26, type: obsType, r: 16, isObs: true, warnTimer: 0 });
-              if (Math.random() < 0.65) gItems.push({ x: cw + 35, y: groundY - 62, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false });
-            }
-            gSpawnTimer = Math.max(gSpawnTimer, Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3)));
+            const span = spawnJumpPattern(groundY, runSpeed, late);
+            gSpawnTimer = span + Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3));
           }
 
           const hitY = ambar.duckTimer > 0 ? ambar.y + 18 : ambar.y + 2;
@@ -1958,15 +2091,16 @@
           for (let i = gItems.length - 1; i >= 0; i--) {
             const it = gItems[i];
             if (it.warnTimer > 0) { it.warnTimer -= dt; continue; }
-            it.x -= runSpeed * dt;
-            if (it.type === 'bee') { it.t += dt; it.y = it.baseY + Math.sin(it.t * 6) * 8; }
+            it.x -= runSpeed * (it.speedMul || 1) * dt;
+            if (it.type === 'bee' || (it.type === 'darkcloud' && it.baseY !== undefined)) { it.t += dt; it.y = it.baseY + Math.sin(it.t * (it.type === 'bee' ? 6 : 2.5)) * (it.bob ?? 8); }
+            else if (it.type === 'roller') it.rot -= (runSpeed * (it.speedMul || 1) / it.r) * dt;
 
             const dist = Math.hypot(it.x - ambar.x, it.y - hitY);
             if (!it.isObs) {
               if (dist < 40) {
                 gCombo++;
-                const pts = Math.round((it.type === 'clover4' ? 60 : 25) * diff.mult * phaseMult);
-                gScore += pts; gCloversEarned += it.type === 'clover4' ? 3 : 1;
+                const pts = Math.round((it.type === 'golden' ? 200 : (it.type === 'clover4' ? 60 : 25)) * diff.mult * phaseMult);
+                gScore += pts; gCloversEarned += it.type === 'golden' ? 8 : (it.type === 'clover4' ? 3 : 1);
                 it.type === 'water' ? SFX.waterPlop() : SFX.clover(gCombo);
                 addBurst(it.x, it.y, '#A8D5BA', 6); addFloat(it.x, it.y - 12, `+${pts}`, '#4D805A');
                 gItems.splice(i, 1); checkCanvasMilestonesAndPhase(); continue;
@@ -2032,7 +2166,7 @@
             const ob = skyHazards[i];
             if (ob.warnTimer > 0) {
               if (Math.floor(ob.warnTimer * 18) % 2 === 0) {
-                gCtx.save(); gCtx.translate(ob.x, 76);
+                gCtx.save(); gCtx.translate(ob.type === 'flybee' ? (ob.vx > 0 ? 24 : cw - 24) : ob.x, ob.type === 'flybee' ? ob.y : 76);
                 gCtx.fillStyle = '#FFCA3A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.4;
                 gCtx.beginPath(); gCtx.arc(0, 0, 13, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
                 gCtx.fillStyle = INK; gCtx.font = '700 16px Fredoka, sans-serif'; gCtx.textAlign = 'center'; gCtx.fillText('!', 0, 5.5);
@@ -2041,6 +2175,10 @@
             } else {
               if (ob.type === 'stone') drawStoneDoodle(gCtx, ob.x, ob.y, 15);
               else if (ob.type === 'acorn') drawAcornDoodle(gCtx, ob.x, ob.y, 15);
+              else if (ob.type === 'flybee') {
+                gCtx.save(); gCtx.translate(ob.x, ob.y); if (ob.vx > 0) gCtx.scale(-1, 1);
+                drawBee(gCtx, 0, Math.sin((ob.t || 0) * 5) * 6, gElapsed); gCtx.restore();
+              }
               else drawDarkCloud(gCtx, ob.x, ob.y, 19);
             }
           }
@@ -2061,7 +2199,7 @@
           for (let i = 0; i < gItems.length; i++) {
             const it = gItems[i];
             if (it.warnTimer > 0) {
-              if (Math.floor(it.warnTimer * 18) % 2 === 0) {
+              if ((activeGame !== 'jump' || (it.showWarn && it.warnTimer <= (it.warnDur || 0.6))) && Math.floor(it.warnTimer * 18) % 2 === 0) {
                 gCtx.save(); gCtx.translate(cw - 24, it.y);
                 gCtx.fillStyle = '#FFCA3A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.4;
                 gCtx.beginPath(); gCtx.arc(0, 0, 13, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
@@ -2080,6 +2218,34 @@
             else if (it.type === 'stone') drawStoneDoodle(gCtx, it.x, it.y, 16);
             else if (it.type === 'mushroom') drawMushroom(gCtx, it.x, it.y, 16);
             else if (it.type === 'bee') drawBee(gCtx, it.x, it.y, gElapsed);
+            else if (it.type === 'roller') drawRollerLog(gCtx, it.x, it.y, it.r, it.rot);
+          }
+        }
+
+        // Rayos de Lluvia: columna punteada de aviso y luego el rayo
+        if (activeGame === 'rain') {
+          for (let i = 0; i < rainBolts.length; i++) {
+            const b = rainBolts[i];
+            gCtx.save();
+            if (b.warn > 0) {
+              gCtx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(b.warn * 14));
+              gCtx.fillStyle = 'rgba(255,202,58,0.25)'; gCtx.fillRect(b.x - 30, 0, 60, ch);
+              gCtx.strokeStyle = '#E0A82E'; gCtx.lineWidth = 2.4; gCtx.setLineDash([8, 8]);
+              gCtx.beginPath(); gCtx.moveTo(b.x - 30, 0); gCtx.lineTo(b.x - 30, ch); gCtx.moveTo(b.x + 30, 0); gCtx.lineTo(b.x + 30, ch); gCtx.stroke();
+              gCtx.setLineDash([]); gCtx.globalAlpha = 1;
+              drawDarkCloud(gCtx, b.x, 150, 22);
+            } else {
+              gCtx.fillStyle = '#FFE27A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.6;
+              gCtx.beginPath();
+              const seg = 6, h = ch / seg;
+              gCtx.moveTo(b.x - 8, 0);
+              for (let k = 1; k <= seg; k++) gCtx.lineTo(b.x + (k % 2 ? 12 : -12), k * h);
+              gCtx.lineTo(b.x + 6, ch);
+              for (let k = seg; k >= 1; k--) gCtx.lineTo(b.x + (k % 2 ? 22 : -2), (k - 1) * h + 4);
+              gCtx.closePath(); gCtx.fill(); gCtx.stroke();
+              drawDarkCloud(gCtx, b.x, 150, 22);
+            }
+            gCtx.restore();
           }
         }
 
@@ -2257,7 +2423,7 @@
           if (activeGame !== 'memory' || tok !== memSessionToken || memPreviewing || document.hidden || gPaused) return;
           memTimeLeft--;
           $('memTimer').textContent = memTimeLeft;
-          if (memLevel >= 3 && !memLock && !memFirst) {
+          if (memLevel >= memMode().breezeFrom && !memLock && !memFirst) {
             memBreezeTimer--;
             if (memBreezeTimer <= 0) {
               memBreezeTimer = memBreezeInterval(memLevel);
@@ -2274,9 +2440,21 @@
       }
 
       // Memoria: la brisa llega cada vez más seguido y el tiempo extra por nivel va bajando.
-      const memBreezeInterval = lvl => (lvl >= 5 ? Math.max(5, 10 - Math.floor((lvl - 5) / 2)) : (lvl === 4 ? 12 : 14));
-      const memLevelTimeBonus = lvl => Math.max(10, 24 - lvl * 1.5) | 0;
-      const memPreviewMs = lvl => Math.max(700, 1600 - Math.max(0, lvl - 4) * 150);
+      // Y cada modo cambia el tablero: Normal y Reto tienen más pares, brisa antes y más seguida, menos vista previa y menos tiempo extra.
+      const MEM_MODE = {
+        easy:   { breezeFrom: 3, breezeMult: 1,    previewMs: 1600, bonusCut: 0, missPenalty: 0 },
+        normal: { breezeFrom: 2, breezeMult: 0.85, previewMs: 1250, bonusCut: 2, missPenalty: 0 },
+        hard:   { breezeFrom: 1, breezeMult: 0.7,  previewMs: 950,  bonusCut: 4, missPenalty: 2 }
+      };
+      const memMode = () => MEM_MODE[state.difficulty] || MEM_MODE.easy;
+      const memPairsFor = lvl => {
+        if (state.difficulty === 'hard') return lvl === 1 ? 8 : 10;
+        if (state.difficulty === 'normal') return lvl === 1 ? 6 : (lvl === 2 ? 8 : 10);
+        return lvl === 1 ? 6 : (lvl <= 3 ? 8 : 10);
+      };
+      const memBreezeInterval = lvl => Math.max(4, Math.round((lvl >= 5 ? Math.max(5, 10 - Math.floor((lvl - 5) / 2)) : (lvl === 4 ? 12 : 14)) * memMode().breezeMult));
+      const memLevelTimeBonus = lvl => Math.max(8, (24 - lvl * 1.5 - memMode().bonusCut) | 0);
+      const memPreviewMs = lvl => Math.max(600, memMode().previewMs - Math.max(0, lvl - 4) * 150);
 
       function setupMemoryLevel(restoredCards = null, tok = memSessionToken) {
         const phaseIdx = memLevel >= 4 ? 2 : (memLevel >= 2 ? 1 : 0);
@@ -2286,7 +2464,7 @@
         $('memScore').textContent = memScore.toLocaleString('es-CL');
         $('memTimer').textContent = memTimeLeft;
 
-        const pairs = memLevel === 1 ? 6 : (memLevel <= 3 ? 8 : 10);
+        const pairs = memPairsFor(memLevel);
         memTotalPairs = pairs;
         memFirst = null; memLock = false;
         memBreezeTimer = memBreezeInterval(memLevel);
@@ -2324,7 +2502,7 @@
             if (tok !== memSessionToken) return;
             Array.from(grid.children).forEach(c => { if (!c.classList.contains('matched')) c.classList.remove('flipped'); });
             memPreviewing = false;
-            $('memComboBanner').textContent = memLevel >= 3 ? '¡Cuidado con la Brisa traviesa!' : '¡Encuentra los pares!';
+            $('memComboBanner').textContent = memLevel >= memMode().breezeFrom ? '¡Cuidado con la Brisa traviesa!' : '¡Encuentra los pares!';
           }, previewMs);
         } else {
           memPreviewing = false;
@@ -2394,6 +2572,12 @@
         } else {
           memCombo = 0; memLock = true;
           const prev = memFirst;
+          const penalty = memMode().missPenalty;
+          if (penalty > 0 && memTimeLeft > penalty + 1) {
+            memTimeLeft -= penalty;
+            $('memTimer').textContent = memTimeLeft;
+            $('memComboBanner').textContent = `¡Ups! -${penalty}s (modo Reto)`;
+          }
           addMemTimeout(() => {
             if (tok !== memSessionToken) return;
             prev.classList.remove('flipped'); card.classList.remove('flipped');
