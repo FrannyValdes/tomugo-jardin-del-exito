@@ -1329,6 +1329,17 @@
         ctx.restore();
       }
 
+      // Tronco rodando (visto de frente: rueda con anillos)
+      function drawRollerLog(ctx, x, y, r, rot = 0) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        ctx.fillStyle = '#C79B71'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E6CEB5'; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.66, 0); ctx.stroke();
+        ctx.restore();
+      }
+
       function drawStoneDoodle(ctx, x, y, r) {
         ctx.save(); ctx.translate(x, y);
         ctx.fillStyle = '#A8A39D'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
@@ -1453,6 +1464,7 @@
       let gMagnetTimer = 0, gHasShield = false;
       let gBgRgb = [251, 249, 244];
       let gItems = [], gParticles = [], gFloats = [], gAmbient = [];
+      let skyFlyTimer = 6, rainBolts = [], rainBoltTimer = 6;
       let skyPlats = [], skyHazards = [], skyHazardTimer = 1.6, skyGoldStreak = 0, skyGoldModeTimer = 0;
       let controlHintTimer = null;
       const keys = { left: false, right: false };
@@ -1559,8 +1571,9 @@
         const mat = gScore >= 2000 ? 'cloud' : (gScore >= 800 ? 'glass' : 'wood');
         const tier = Math.log1p(gScore / 4000); // sigue subiendo con el puntaje
         const moving = !forceSolid && Math.random() < Math.min(0.55, (gScore >= 400 ? 0.34 : 0.14) + tier * 0.05);
-        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.45, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05);
-        const hasSpring = !fragile && Math.random() < 0.14;
+        const modeFrag = state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.04 : 0);
+        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.5, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05 + modeFrag);
+        const hasSpring = !fragile && Math.random() < (state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.12 : 0.16));
         const item = !hasSpring && Math.random() < 0.42 ? (Math.random() < 0.28 ? 'gold' : 'clover') : null;
         return { x, y, w, h: 14, mat, moving, vx: moving ? (Math.random() < 0.5 ? 1 : -1) * (65 + Math.random() * 55) * (1 + Math.min(0.8, tier * 0.18)) : 0, fragile, shake: 0, falling: false, hasSpring, item };
       }
@@ -1593,7 +1606,7 @@
         gItems = saved && Array.isArray(saved.items) ? saved.items : [];
         skyPlats = saved && Array.isArray(saved.skyPlats) ? saved.skyPlats : [];
         skyHazards = saved && Array.isArray(saved.skyHazards) ? saved.skyHazards : [];
-        skyHazardTimer = 1.4;
+        skyHazardTimer = 1.4; skyFlyTimer = 6; rainBolts = []; rainBoltTimer = 6;
         gParticles.length = 0; gFloats.length = 0; gAmbient.length = 0;
 
         for (let i = 0; i < 14; i++) {
@@ -1631,6 +1644,70 @@
 
         updateCanvasHud(true);
         saveActiveRun();
+      }
+
+      // ===== Salto del Jardín: catálogo de patrones según dificultad y avance =====
+      // Cada patrón devuelve cuántos segundos ocupa. Los objetos con retraso esperan en el borde (invisibles)
+      // y los que llevan aviso muestran "!" a su altura durante los últimos 0.6 s.
+      const JUMP_BEE_Y = { low: 16, mid: -22, high: -80 };
+      function spawnJumpPattern(groundY, runSpeed, late) {
+        const d = state.difficulty;
+        const prog = gPhase + late;
+        const hard = d === 'hard', normal = d === 'normal';
+        const add = (o, delay = 0) => {
+          const warn = !!o.warn;
+          gItems.push(Object.assign({ x: cw + 35, isObs: true, t: 0 }, o, { warnTimer: delay + (warn ? 0.6 : 0), showWarn: warn }));
+        };
+        const ground = (delay = 0, dx = 0, kind) => add({ x: cw + 35 + dx, y: groundY + 26, type: kind || (Math.random() < 0.55 ? 'mushroom' : 'stone'), r: 16 }, delay);
+        const bee = (lvl, delay = 0) => add({ y: groundY + JUMP_BEE_Y[lvl], baseY: groundY + JUMP_BEE_Y[lvl], type: 'bee', r: 14, bob: lvl === 'mid' ? 8 : 5, warn: true }, delay);
+        // El tronco rueda más rápido: se retrasa su salida para que llegue después del obstáculo anterior
+        const rollDelay = mul => ((cw + 35 - ambar.x) / runSpeed) * (1 - 1 / mul);
+        const treat = (y, delay = 0, dx = 0) => add({ x: cw + 35 + dx, y, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false }, delay);
+
+        const P = {
+          ground() { ground(); if (Math.random() < 0.65) treat(groundY - 62); return 0; },
+          beeMid() { bee('mid'); return 0.6; },
+          beeLow() { bee('low'); if (Math.random() < 0.5) treat(groundY - 70, 0.6); return 0.6; },
+          beeHigh() { bee('high'); treat(groundY + 8, 0.6); return 0.6; },
+          double() {
+            ground(0, 0, 'mushroom'); ground(0, 34);
+            if (Math.random() < 0.7) treat(groundY - 74, 0, 17);
+            return 0;
+          },
+          tower() {
+            const h = hard && prog >= 1 ? 3 : 2;
+            for (let k = 0; k < h; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 });
+            treat(groundY + 26 - h * 30 - 34);
+            return 0;
+          },
+          roller() {
+            const mul = hard ? 1.5 : (normal ? 1.38 : 1.25);
+            const dl = rollDelay(mul);
+            add({ y: groundY + 22, type: 'roller', r: 18, speedMul: mul, rot: 0, warn: true }, dl);
+            return dl + 0.6;
+          },
+          comboJumpDuck() { ground(0, 0, 'mushroom'); bee('mid', 0.95); return 1.55; },
+          comboDuckJump() { bee('mid'); bee('low', 1.0); return 1.6; },
+          comboHighThenJump() { bee('high'); ground(0.6 + 0.62); return 1.25; },
+          comboRollerBee() {
+            const mul = hard ? 1.5 : 1.38, dl = rollDelay(mul);
+            add({ y: groundY + 22, type: 'roller', r: 18, speedMul: mul, rot: 0, warn: true }, dl);
+            bee('mid', 1.0); return Math.max(dl, 1.0) + 0.6;
+          }
+        };
+
+        const w = hard
+          ? { ground: 3, beeMid: 2, beeLow: 2, beeHigh: 1.6, double: 1.5, roller: 2, tower: 1.2, comboJumpDuck: 1.2,
+              comboDuckJump: prog >= 1 ? 1.2 : 0, comboHighThenJump: prog >= 1 ? 1.2 : 0, comboRollerBee: prog >= 2 ? 1 : 0 }
+          : normal
+          ? { ground: 4, beeMid: 2.5, beeLow: 2, beeHigh: prog >= 1 ? 1.4 : 0, double: 1.5, roller: prog >= 0.5 ? 1.5 : 0, tower: prog >= 1 ? 1 : 0,
+              comboJumpDuck: prog >= 1.5 ? 1 : 0, comboDuckJump: prog >= 2 ? 1 : 0, comboHighThenJump: prog >= 2 ? 1 : 0, comboRollerBee: 0 }
+          : { ground: 5, beeMid: 3, beeLow: prog >= 1 ? 1.5 : 0, beeHigh: prog >= 2 ? 1 : 0, double: prog >= 1 ? 1 : 0, roller: prog >= 1 ? 1 : 0,
+              tower: prog >= 2 ? 0.6 : 0, comboJumpDuck: 0, comboDuckJump: 0, comboHighThenJump: 0, comboRollerBee: 0 };
+        let total = 0; for (const k in w) total += w[k];
+        let pick = Math.random() * total;
+        for (const k in w) { pick -= w[k]; if (pick <= 0) return P[k](); }
+        return P.ground();
       }
 
       function triggerJump() {
@@ -1787,10 +1864,22 @@
               skyHazardTimer = Math.max(minInt / (1 + late * 0.35), (2.55 - gPhase * 0.42 - Math.min(gElapsed * 0.012, 0.7)) * diff.spawn / (1 + late * 0.35));
             }
           }
+          // Abejas que cruzan volando de lado (Normal desde 1.500 pts, Reto desde 500 pts)
+          const flyFrom = state.difficulty === 'hard' ? 500 : (state.difficulty === 'normal' ? 1500 : Infinity);
+          if (gScore >= flyFrom) {
+            skyFlyTimer -= dt;
+            if (skyFlyTimer <= 0) {
+              const fromLeft = Math.random() < 0.5;
+              const speed = (130 + Math.random() * 60) * (1 + late * 0.15) * (state.difficulty === 'hard' ? 1.15 : 1);
+              skyHazards.push({ x: fromLeft ? -20 : cw + 20, y: ch * (0.12 + Math.random() * 0.3), vy: 0, vx: fromLeft ? speed : -speed, type: 'flybee', r: 13, warnTimer: 0.8 });
+              skyFlyTimer = (state.difficulty === 'hard' ? 4.2 : 6.5) / (1 + late * 0.3) + Math.random() * 2;
+            }
+          }
           for (let i = skyHazards.length - 1; i >= 0; i--) {
             const ob = skyHazards[i];
             if (ob.warnTimer > 0) { ob.warnTimer -= dt; continue; }
             ob.y += ob.vy * dt;
+            if (ob.vx) { ob.x += ob.vx * dt; ob.t = (ob.t || 0) + dt; }
             if (Math.hypot(ob.x - ambar.x, ob.y - ambar.y) < ob.r + 22) {
               if (skyGoldModeTimer > 0) {
                 gScore += 250; SFX.golden();
@@ -1803,7 +1892,7 @@
                 return;
               }
             }
-            if (ob.y > ch + 45) skyHazards.splice(i, 1);
+            if (ob.y > ch + 45 || ob.x < -60 || ob.x > cw + 60) skyHazards.splice(i, 1);
           }
 
           if (ambar.y > ch + 55) { SFX.hazardHit(); finishGame('sky', gScore, gCloversEarned + Math.floor(gScore / 220), gPhase); return; }
@@ -1890,6 +1979,34 @@
             }
             if (it.y > ch + 40) gItems.splice(i, 1);
           }
+
+          // Rayos: aviso de columna y luego descarga (Normal desde la Noche, Reto desde la Tarde)
+          const boltPhase = state.difficulty === 'hard' ? 1 : (state.difficulty === 'normal' ? 2 : 99);
+          if (gPhase >= boltPhase) {
+            rainBoltTimer -= dt;
+            if (rainBoltTimer <= 0) {
+              const nearPlayer = Math.random() < 0.5;
+              const bx = nearPlayer ? Math.max(30, Math.min(cw - 30, ambar.x + (Math.random() - 0.5) * 60)) : 30 + Math.random() * (cw - 60);
+              rainBolts.push({ x: bx, warn: state.difficulty === 'hard' ? 0.85 : 1.05, strike: 0.25, hit: false });
+              rainBoltTimer = (state.difficulty === 'hard' ? 3.2 : 4.6) / (1 + late * 0.3) + Math.random() * 1.5;
+            }
+          }
+          for (let i = rainBolts.length - 1; i >= 0; i--) {
+            const b = rainBolts[i];
+            if (b.warn > 0) { b.warn -= dt; if (b.warn <= 0) { SFX.hazardHit(); gShake = Math.max(gShake, 4); } continue; }
+            b.strike -= dt;
+            if (!b.hit && Math.abs(ambar.x - b.x) < 30 && ambar.invuln <= 0) {
+              b.hit = true;
+              if (gHasShield) { gHasShield = false; ambar.invuln = 1.0; addFloat(ambar.x, ambar.y - 40, '¡Escudo!', '#4C7EA6'); }
+              else {
+                gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
+                ambar.mood = 'surprised'; ambar.moodTimer = 0.55;
+                addFloat(ambar.x, ambar.y - 40, '-1 Vida', '#A84848');
+                if (gLives <= 0) { rainBolts.length = 0; finishGame('rain', gScore, gCloversEarned, gPhase); return; }
+              }
+            }
+            if (b.strike <= 0) rainBolts.splice(i, 1);
+          }
         } else if (activeGame === 'jump') {
           const groundY = ch - 92;
           const runSpeed = 230 * speedMult;
@@ -1925,38 +2042,8 @@
           }
           gSpawnTimer -= dt;
           if (gSpawnTimer <= 0 && (cw + 35 - rightmostX) >= minGap) {
-            const r = Math.random();
-            // Patrones extra según dificultad y avance: doble hongo, torre de piedras y combo hongo + abeja
-            const isHard = state.difficulty === 'hard', isNormal = state.difficulty === 'normal';
-            const prog = gPhase + late;
-            const pDouble = isHard ? 0.2 : (isNormal ? (prog >= 1 ? 0.18 : 0.1) : (prog >= 1 ? 0.1 : 0));
-            const pTower = isHard ? 0.16 : (isNormal && prog >= 1 ? 0.12 : (prog >= 2 ? 0.06 : 0));
-            const pCombo = isHard ? (prog >= 1 ? 0.16 : 0.1) : (isNormal && prog >= 2 ? 0.1 : 0);
-            const rp = Math.random();
-            if (rp < pDouble) {
-              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 69, y: groundY + 26, type: Math.random() < 0.5 ? 'mushroom' : 'stone', r: 16, isObs: true, warnTimer: 0 });
-              if (Math.random() < 0.7) gItems.push({ x: cw + 52, y: groundY - 74, type: 'clover4', r: 15, isObs: false });
-            } else if (rp < pDouble + pTower) {
-              // Torre de piedras: con 3 de alto conviene el doble salto
-              const h = isHard && prog >= 1 ? 3 : 2;
-              for (let k = 0; k < h; k++) gItems.push({ x: cw + 35, y: groundY + 26 - k * 30, type: 'stone', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 35, y: groundY + 26 - h * 30 - 34, type: 'clover4', r: 15, isObs: false });
-            } else if (rp < pDouble + pTower + pCombo) {
-              // Combo: salta el hongo y agáchate para la abeja que viene detrás (con aviso "!")
-              const lag = 0.95;
-              gItems.push({ x: cw + 35, y: groundY + 26, type: 'mushroom', r: 16, isObs: true, warnTimer: 0 });
-              gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6 + lag, t: 0 });
-              gSpawnTimer = 0.6 + lag;
-            } else if (r < 0.36) {
-              // Abeja con aviso "!" de 0.6s a altura de cabeza (se esquiva agachándose)
-              gItems.push({ x: cw + 35, y: groundY - 22, baseY: groundY - 22, type: 'bee', r: 14, isObs: true, warnTimer: 0.6, t: 0 });
-            } else {
-              const obsType = r < 0.68 ? 'mushroom' : 'stone';
-              gItems.push({ x: cw + 35, y: groundY + 26, type: obsType, r: 16, isObs: true, warnTimer: 0 });
-              if (Math.random() < 0.65) gItems.push({ x: cw + 35, y: groundY - 62, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false });
-            }
-            gSpawnTimer = Math.max(gSpawnTimer, Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3)));
+            const span = spawnJumpPattern(groundY, runSpeed, late);
+            gSpawnTimer = span + Math.max(0.4, (1.15 - gPhase * 0.12) * diff.spawn / (1 + late * 0.3));
           }
 
           const hitY = ambar.duckTimer > 0 ? ambar.y + 18 : ambar.y + 2;
@@ -1965,8 +2052,9 @@
           for (let i = gItems.length - 1; i >= 0; i--) {
             const it = gItems[i];
             if (it.warnTimer > 0) { it.warnTimer -= dt; continue; }
-            it.x -= runSpeed * dt;
-            if (it.type === 'bee') { it.t += dt; it.y = it.baseY + Math.sin(it.t * 6) * 8; }
+            it.x -= runSpeed * (it.speedMul || 1) * dt;
+            if (it.type === 'bee') { it.t += dt; it.y = it.baseY + Math.sin(it.t * 6) * (it.bob ?? 8); }
+            else if (it.type === 'roller') it.rot -= (runSpeed * (it.speedMul || 1) / it.r) * dt;
 
             const dist = Math.hypot(it.x - ambar.x, it.y - hitY);
             if (!it.isObs) {
@@ -2039,7 +2127,7 @@
             const ob = skyHazards[i];
             if (ob.warnTimer > 0) {
               if (Math.floor(ob.warnTimer * 18) % 2 === 0) {
-                gCtx.save(); gCtx.translate(ob.x, 76);
+                gCtx.save(); gCtx.translate(ob.type === 'flybee' ? (ob.vx > 0 ? 24 : cw - 24) : ob.x, ob.type === 'flybee' ? ob.y : 76);
                 gCtx.fillStyle = '#FFCA3A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.4;
                 gCtx.beginPath(); gCtx.arc(0, 0, 13, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
                 gCtx.fillStyle = INK; gCtx.font = '700 16px Fredoka, sans-serif'; gCtx.textAlign = 'center'; gCtx.fillText('!', 0, 5.5);
@@ -2048,6 +2136,10 @@
             } else {
               if (ob.type === 'stone') drawStoneDoodle(gCtx, ob.x, ob.y, 15);
               else if (ob.type === 'acorn') drawAcornDoodle(gCtx, ob.x, ob.y, 15);
+              else if (ob.type === 'flybee') {
+                gCtx.save(); gCtx.translate(ob.x, ob.y); if (ob.vx > 0) gCtx.scale(-1, 1);
+                drawBee(gCtx, 0, Math.sin((ob.t || 0) * 5) * 6, gElapsed); gCtx.restore();
+              }
               else drawDarkCloud(gCtx, ob.x, ob.y, 19);
             }
           }
@@ -2068,7 +2160,7 @@
           for (let i = 0; i < gItems.length; i++) {
             const it = gItems[i];
             if (it.warnTimer > 0) {
-              if (Math.floor(it.warnTimer * 18) % 2 === 0) {
+              if ((activeGame !== 'jump' || (it.showWarn && it.warnTimer <= 0.6)) && Math.floor(it.warnTimer * 18) % 2 === 0) {
                 gCtx.save(); gCtx.translate(cw - 24, it.y);
                 gCtx.fillStyle = '#FFCA3A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.4;
                 gCtx.beginPath(); gCtx.arc(0, 0, 13, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
@@ -2087,6 +2179,34 @@
             else if (it.type === 'stone') drawStoneDoodle(gCtx, it.x, it.y, 16);
             else if (it.type === 'mushroom') drawMushroom(gCtx, it.x, it.y, 16);
             else if (it.type === 'bee') drawBee(gCtx, it.x, it.y, gElapsed);
+            else if (it.type === 'roller') drawRollerLog(gCtx, it.x, it.y, it.r, it.rot);
+          }
+        }
+
+        // Rayos de Lluvia: columna punteada de aviso y luego el rayo
+        if (activeGame === 'rain') {
+          for (let i = 0; i < rainBolts.length; i++) {
+            const b = rainBolts[i];
+            gCtx.save();
+            if (b.warn > 0) {
+              gCtx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(b.warn * 14));
+              gCtx.fillStyle = 'rgba(255,202,58,0.25)'; gCtx.fillRect(b.x - 30, 0, 60, ch);
+              gCtx.strokeStyle = '#E0A82E'; gCtx.lineWidth = 2.4; gCtx.setLineDash([8, 8]);
+              gCtx.beginPath(); gCtx.moveTo(b.x - 30, 0); gCtx.lineTo(b.x - 30, ch); gCtx.moveTo(b.x + 30, 0); gCtx.lineTo(b.x + 30, ch); gCtx.stroke();
+              gCtx.setLineDash([]); gCtx.globalAlpha = 1;
+              drawDarkCloud(gCtx, b.x, 150, 22);
+            } else {
+              gCtx.fillStyle = '#FFE27A'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2.6;
+              gCtx.beginPath();
+              const seg = 6, h = ch / seg;
+              gCtx.moveTo(b.x - 8, 0);
+              for (let k = 1; k <= seg; k++) gCtx.lineTo(b.x + (k % 2 ? 12 : -12), k * h);
+              gCtx.lineTo(b.x + 6, ch);
+              for (let k = seg; k >= 1; k--) gCtx.lineTo(b.x + (k % 2 ? 22 : -2), (k - 1) * h + 4);
+              gCtx.closePath(); gCtx.fill(); gCtx.stroke();
+              drawDarkCloud(gCtx, b.x, 150, 22);
+            }
+            gCtx.restore();
           }
         }
 
