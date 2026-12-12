@@ -340,6 +340,17 @@
             </div>
           </div>
 
+          <!-- Desafío del día -->
+          <div id="dailyChallengeCard" class="card-doodle p-3 mb-2.5 bg-[#FFF6D6] flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[#C98A1C]">🌟 Desafío del día</span>
+              <h3 class="font-bold text-sm leading-tight truncate"><span id="dcGame">Salto al Cielo</span> • Normal</h3>
+              <p class="text-[11px] text-[#7D685A] font-semibold leading-snug">La misma partida para todos hoy. <span id="dcBonus"></span></p>
+              <span class="inline-block mt-0.5 text-[10px] font-bold bg-white border border-[#DFD7C6] rounded-full px-2 py-0.5">Tu mejor hoy: <span id="dcBest">0</span></span>
+            </div>
+            <button id="dcPlayBtn" type="button" class="btn-doodle-sm bg-[#FFCA3A] px-3.5 py-2 text-xs font-bold shrink-0">Jugar</button>
+          </div>
+
           <!-- 4 Minijuegos -->
           <div id="gameList" class="space-y-2.5">
             <div class="card-doodle p-3 bg-white flex items-center justify-between gap-2.5">
@@ -766,6 +777,52 @@
         hard:   { label: 'Reto',   mult: 2.5, speed: 1.36, spawn: 0.74, memTime: 38 }
       };
 
+      // ===== Azar de partida: normal, o con semilla fija en el Desafío del día =====
+      let gRand = Math.random, gDaily = false, gDailyPrevDiff = null;
+      function seededRand(seedStr) {
+        let h = 1779033703 ^ seedStr.length;
+        for (let i = 0; i < seedStr.length; i++) { h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+        let a = h >>> 0;
+        return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      }
+
+      // ===== Avisos de primera vez: explican cada obstáculo o regla nueva una sola vez =====
+      const TIPS = {
+        jump_roller: '¡Tronco rodando! Viene rápido: sáltalo',
+        jump_bee_low: 'Abeja baja: ¡salta por encima!',
+        jump_bee_mid: 'Abeja a tu altura: ¡agáchate! (Swipe ↓)',
+        jump_bee_high: 'Abeja alta: no saltes hasta que pase',
+        jump_tallTower: 'Torre alta: usa el doble salto',
+        jump_giantTower: 'Torre gigante: ¡triple salto!',
+        jump_cloud: 'Nube negra a la altura del salto: espera o cae rápido (Swipe ↓)',
+        sky_flybee: 'Abeja voladora: cruza de lado, esquívala',
+        sky_vanish: 'Plataforma lila: desaparece al pisarla',
+        sky_wind: '¡Viento! Te empuja hacia un lado',
+        sky_leaf: 'Hoja planeadora: ¡subes volando unos segundos!',
+        sky_record: 'La línea punteada marca tu récord de altura',
+        rain_streak: 'Atrapa sin fallar: tu racha multiplica los puntos',
+        rain_gold: '¡Lluvia dorada! Todo vale más por unos segundos',
+        rain_bolt: 'Rayo: sal de la franja amarilla antes de que caiga',
+        rain_pebble: 'Las piedras se parten al caer: cuidado con los trozos',
+        mem_joker: 'Comodín: encuentra un par por ti',
+        mem_nube: 'Carta nube: cambia dos cartas de lugar',
+        mem_streak: 'Racha de 3 o más pares: ¡suma segundos!'
+      };
+      const tipQueue = [];
+      let tipBusy = false;
+      function tipOnce(id) {
+        if (!TIPS[id] || state.seenTips.includes(id)) return;
+        state.seenTips.push(id); saveState();
+        tipQueue.push(TIPS[id]);
+        if (!tipBusy) nextTip();
+      }
+      function nextTip() {
+        const msg = tipQueue.shift();
+        if (!msg) { tipBusy = false; return; }
+        tipBusy = true; showToast('💡 ' + msg);
+        setTimeout(nextTip, 2500);
+      }
+
       // Dificultad continua: sube rápido el 1.er minuto y medio y luego sigue subiendo sin techo (curva logarítmica).
       const speedRamp = t => Math.min(t * 0.014, 1.35) + (t > 96 ? 0.5 * Math.log1p((t - 96) / 45) : 0);
       // Presión extra (0 → crece siempre) para acortar intervalos de aparición con el tiempo.
@@ -794,7 +851,9 @@
         daily: { lastClaimDay: '', streak: 0, bestStreak: 0 },
         missions: { day: '', list: [], bonusClaimed: false, completedTotal: 0 },
         garden: { plots: [], extraPlots: 0, seeds: { golden: 0 }, harvested: 0, cloversHarvested: 0 },
-        gamesByGame: { sky: 0, rain: 0, jump: 0, memory: 0 }
+        gamesByGame: { sky: 0, rain: 0, jump: 0, memory: 0 },
+        seenTips: [], skyBestClimb: 0,
+        challenge: { day: '', best: 0, plays: 0 }
       };
 
       function loadState() {
@@ -1329,6 +1388,17 @@
         ctx.restore();
       }
 
+      const rainStreakMult = c => (c >= 30 ? 3 : (c >= 18 ? 2 : (c >= 8 ? 1.5 : 1)));
+
+      // Hoja planeadora (power-up de Salto al Cielo)
+      function drawGlideLeaf(ctx, x, y, s = 1, rot = -0.4) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+        ctx.fillStyle = '#9FD39B'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.quadraticCurveTo(0, -14, 16, 0); ctx.quadraticCurveTo(0, 14, -16, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(18, 0); ctx.stroke();
+        ctx.restore();
+      }
+
       // Tronco rodando (visto de frente: rueda con anillos)
       function drawRollerLog(ctx, x, y, r, rot = 0) {
         ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -1393,7 +1463,7 @@
       let autoSaveAccum = 0;
 
       function saveActiveRun() {
-        if (!activeGame) return;
+        if (!activeGame || gDaily) return;
         try {
           let payload = null;
           if (activeGame === 'sky' || activeGame === 'rain' || activeGame === 'jump') {
@@ -1465,6 +1535,8 @@
       let gBgRgb = [251, 249, 244];
       let gItems = [], gParticles = [], gFloats = [], gAmbient = [];
       let skyFlyTimer = 6, rainBolts = [], rainBoltTimer = 6;
+      let skyGlideTimer = 0, skyScroll = 0, skyStartY = 0, skyMaxClimb = 0, skyWind = null, skyWindTimer = 10;
+      let rainGoldTimer = 25, rainGoldActive = 0, rainLastMult = 1;
       let skyPlats = [], skyHazards = [], skyHazardTimer = 1.6, skyGoldStreak = 0, skyGoldModeTimer = 0;
       let controlHintTimer = null;
       const keys = { left: false, right: false };
@@ -1567,15 +1639,18 @@
 
       function makeSkyPlat(y, forceSolid = false) {
         const w = 78;
-        const x = 16 + Math.random() * Math.max(20, cw - w - 32);
+        const x = 16 + gRand() * Math.max(20, cw - w - 32);
         const mat = gScore >= 2000 ? 'cloud' : (gScore >= 800 ? 'glass' : 'wood');
         const tier = Math.log1p(gScore / 4000); // sigue subiendo con el puntaje
-        const moving = !forceSolid && Math.random() < Math.min(0.55, (gScore >= 400 ? 0.34 : 0.14) + tier * 0.05);
+        const moving = !forceSolid && gRand() < Math.min(0.55, (gScore >= 400 ? 0.34 : 0.14) + tier * 0.05);
         const modeFrag = state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.04 : 0);
-        const fragile = !forceSolid && !moving && Math.random() < Math.min(0.5, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05 + modeFrag);
-        const hasSpring = !fragile && Math.random() < (state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.12 : 0.16));
-        const item = !hasSpring && Math.random() < 0.42 ? (Math.random() < 0.28 ? 'gold' : 'clover') : null;
-        return { x, y, w, h: 14, mat, moving, vx: moving ? (Math.random() < 0.5 ? 1 : -1) * (65 + Math.random() * 55) * (1 + Math.min(0.8, tier * 0.18)) : 0, fragile, shake: 0, falling: false, hasSpring, item };
+        const fragile = !forceSolid && !moving && gRand() < Math.min(0.5, (gScore >= 300 ? 0.24 : 0.10) + tier * 0.05 + modeFrag);
+        const hasSpring = !fragile && gRand() < (state.difficulty === 'hard' ? 0.08 : (state.difficulty === 'normal' ? 0.12 : 0.16));
+        const vanishP = state.difficulty === 'hard' ? (gScore >= 300 ? 0.14 : 0) : (state.difficulty === 'normal' ? (gScore >= 800 ? 0.09 : 0) : (gScore >= 2000 ? 0.05 : 0));
+        const vanish = !forceSolid && !moving && !fragile && !hasSpring && gRand() < vanishP;
+        const item = !hasSpring && !vanish && gScore >= 150 && gRand() < 0.03 ? 'leaf'
+          : (!hasSpring && gRand() < 0.42 ? (gRand() < 0.28 ? 'gold' : 'clover') : null);
+        return { x, y, w, h: 14, mat, moving, vx: moving ? (gRand() < 0.5 ? 1 : -1) * (65 + gRand() * 55) * (1 + Math.min(0.8, tier * 0.18)) : 0, fragile, shake: 0, falling: false, hasSpring, item, vanish, vanishT: 0 };
       }
 
       function startCanvasGame(type, saved = null) {
@@ -1607,6 +1682,8 @@
         skyPlats = saved && Array.isArray(saved.skyPlats) ? saved.skyPlats : [];
         skyHazards = saved && Array.isArray(saved.skyHazards) ? saved.skyHazards : [];
         skyHazardTimer = 1.4; skyFlyTimer = 6; rainBolts = []; rainBoltTimer = 6;
+        skyGlideTimer = 0; skyScroll = 0; skyMaxClimb = 0; skyWind = null; skyWindTimer = 9 + gRand() * 5;
+        rainGoldTimer = 22 + gRand() * 15; rainGoldActive = 0; rainLastMult = 1;
         gParticles.length = 0; gFloats.length = 0; gAmbient.length = 0;
 
         for (let i = 0; i < 14; i++) {
@@ -1616,11 +1693,13 @@
         ambar.mood = 'normal'; ambar.moodTimer = 0; ambar.sx = 1; ambar.sy = 1; ambar.tilt = 0;
         ambar.spin = 0; ambar.invuln = 0; ambar.duckTimer = 0; ambar.jumpBuffer = 0; ambar.coyoteTimer = 0;
 
+        skyStartY = ch - 110;
         if (saved && saved.ambar) {
           ambar.x = saved.ambar.x; ambar.targetX = saved.ambar.targetX;
           ambar.y = saved.ambar.y; ambar.vy = saved.ambar.vy || 0; ambar.jumpsLeft = saved.ambar.jumpsLeft ?? 3;
         } else if (type === 'sky') {
           ambar.x = cw / 2; ambar.targetX = cw / 2; ambar.y = ch - 110; ambar.vy = -560;
+          if (state.skyBestClimb > 0) setTimeout(() => { if (activeGame === 'sky') tipOnce('sky_record'); }, 1500);
           skyPlats = [];
           skyPlats.push({ x: cw / 2 - 48, y: ch - 60, w: 96, h: 14, mat: 'wood', moving: false, vx: 0, fragile: false, shake: 0, falling: false, hasSpring: false, item: null });
           for (let py = ch - 135; py > -60; py -= 76) skyPlats.push(makeSkyPlat(py, py > ch - 260));
@@ -1656,22 +1735,24 @@
         const hard = d === 'hard', normal = d === 'normal';
         const add = (o, delay = 0) => {
           const warn = !!o.warn, wd = o.warnDur || 0.6;
+          if (o.type === 'roller') tipOnce('jump_roller');
+          else if (o.type === 'darkcloud') tipOnce('jump_cloud');
           gItems.push(Object.assign({ x: cw + 35, isObs: true, t: 0 }, o, { warnTimer: delay + (warn ? wd : 0), showWarn: warn, warnDur: wd }));
         };
-        const ground = (delay = 0, dx = 0, kind) => add({ x: cw + 35 + dx, y: groundY + 26, type: kind || (Math.random() < 0.55 ? 'mushroom' : 'stone'), r: 16 }, delay);
-        const bee = (lvl, delay = 0) => add({ y: groundY + JUMP_BEE_Y[lvl], baseY: groundY + JUMP_BEE_Y[lvl], type: 'bee', r: 14, bob: lvl === 'mid' ? 8 : 5, warn: true }, delay);
+        const ground = (delay = 0, dx = 0, kind) => add({ x: cw + 35 + dx, y: groundY + 26, type: kind || (gRand() < 0.55 ? 'mushroom' : 'stone'), r: 16 }, delay);
+        const bee = (lvl, delay = 0) => (tipOnce(`jump_bee_${lvl}`), add({ y: groundY + JUMP_BEE_Y[lvl], baseY: groundY + JUMP_BEE_Y[lvl], type: 'bee', r: 14, bob: lvl === 'mid' ? 8 : 5, warn: true }, delay));
         // El tronco rueda más rápido: se retrasa su salida para que llegue después del obstáculo anterior
         const rollDelay = mul => ((cw + 35 - ambar.x) / runSpeed) * (1 - 1 / mul);
-        const treat = (y, delay = 0, dx = 0) => add({ x: cw + 35 + dx, y, type: Math.random() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false }, delay);
+        const treat = (y, delay = 0, dx = 0) => add({ x: cw + 35 + dx, y, type: gRand() < 0.45 ? 'clover4' : 'water', r: 15, isObs: false }, delay);
 
         const P = {
-          ground() { ground(); if (Math.random() < 0.65) treat(groundY - 62); return 0; },
+          ground() { ground(); if (gRand() < 0.65) treat(groundY - 62); return 0; },
           beeMid() { bee('mid'); return 0.6; },
-          beeLow() { bee('low'); if (Math.random() < 0.5) treat(groundY - 70, 0.6); return 0.6; },
+          beeLow() { bee('low'); if (gRand() < 0.5) treat(groundY - 70, 0.6); return 0.6; },
           beeHigh() { bee('high'); treat(groundY + 8, 0.6); return 0.6; },
           double() {
             ground(0, 0, 'mushroom'); ground(0, 34);
-            if (Math.random() < 0.7) treat(groundY - 74, 0, 17);
+            if (gRand() < 0.7) treat(groundY - 74, 0, 17);
             return 0;
           },
           tower() {
@@ -1691,13 +1772,15 @@
           comboHighThenJump() { bee('high'); ground(0.6 + 0.62); return 1.25; },
           // Torres altas: 4-5 piedras piden doble salto; 8 piedras piden triple salto
           tallTower() {
-            const h = Math.random() < 0.5 ? 4 : 5, wd = 0.8;
+            tipOnce('jump_tallTower');
+            const h = gRand() < 0.5 ? 4 : 5, wd = 0.8;
             for (let k = 0; k < h; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 }, k === h - 1 ? 0 : wd);
             gItems[gItems.length - 1].warn = true; gItems[gItems.length - 1].showWarn = true; gItems[gItems.length - 1].warnDur = wd; gItems[gItems.length - 1].warnTimer = wd;
             treat(groundY + 26 - h * 30 - 34, wd);
             return wd + 0.5;
           },
           giantTower() {
+            tipOnce('jump_giantTower');
             const h = 8, wd = 1.25;
             for (let k = 0; k < h - 1; k++) add({ y: groundY + 26 - k * 30, type: 'stone', r: 16 }, wd);
             add({ y: groundY + 26 - (h - 1) * 30, type: 'stone', r: 16, warn: true, warnDur: wd });
@@ -1741,7 +1824,7 @@
               tower: prog >= 2 ? 0.6 : 0, comboJumpDuck: 0, comboDuckJump: 0, comboHighThenJump: 0, comboRollerBee: 0,
               tallTower: prog >= 1 ? 0.6 : 0, giantTower: 0, cloudThenJump: prog >= 1 ? 0.8 : 0, jumpThenDrop: 0, cloudTunnel: 0 };
         let total = 0; for (const k in w) total += w[k];
-        let pick = Math.random() * total;
+        let pick = gRand() * total;
         for (const k in w) { pick -= w[k]; if (pick <= 0) return P[k](); }
         return P.ground();
       }
@@ -1811,8 +1894,24 @@
           ambar.x += (ambar.targetX - ambar.x) * Math.min(1, dt * 16);
           ambar.tilt = Math.max(-0.2, Math.min(0.2, ((ambar.x - prevX) / Math.max(dt, 0.001)) * 0.0004));
 
+          // Viento (Reto desde la Tarde, Normal desde la Noche): aviso y luego empuje lateral
+          const windPhase = state.difficulty === 'hard' ? 1 : (state.difficulty === 'normal' ? 2 : 99);
+          if (gPhase >= windPhase) {
+            if (!skyWind) {
+              skyWindTimer -= dt;
+              if (skyWindTimer <= 0) { skyWind = { dir: gRand() < 0.5 ? -1 : 1, warn: 0.9, t: 2.6 }; tipOnce('sky_wind'); }
+            } else if (skyWind.warn > 0) skyWind.warn -= dt;
+            else {
+              skyWind.t -= dt;
+              const push = skyWind.dir * (state.difficulty === 'hard' ? 115 : 80) * dt;
+              ambar.targetX += push; ambar.x += push;
+              if (skyWind.t <= 0) { skyWind = null; skyWindTimer = (state.difficulty === 'hard' ? 8 : 12) + gRand() * 6; }
+            }
+          }
+
           const prevY = ambar.y;
-          ambar.vy += 1280 * dt;
+          if (skyGlideTimer > 0) { skyGlideTimer = Math.max(0, skyGlideTimer - dt); ambar.vy = -640; }
+          else ambar.vy += 1280 * dt;
           ambar.y += ambar.vy * dt;
 
           // Scroll vertical al subir
@@ -1822,8 +1921,11 @@
             const gain = Math.round(dy * 0.65 * diff.mult * phaseMult * (skyGoldModeTimer > 0 ? 3 : 1));
             if (gain > 0) { gScore += gain; checkCanvasMilestonesAndPhase(); }
             for (let i = 0; i < skyPlats.length; i++) skyPlats[i].y += dy;
+            skyScroll += dy;
             for (let i = 0; i < skyHazards.length; i++) skyHazards[i].y += dy;
           }
+
+          skyMaxClimb = Math.max(skyMaxClimb, skyScroll + (skyStartY - ambar.y));
 
           // Plataformas (compactación in-place)
           let minPlatY = ch;
@@ -1839,6 +1941,8 @@
               if (p.shake >= 0.9) p.falling = true;
             }
             if (p.falling) p.y += 420 * dt;
+            if (p.vanishT > 0) { p.vanishT += dt; if (p.vanishT >= 0.35) { skyPlats.splice(i, 1); continue; } }
+            if (p.vanish && p.y > 0 && p.y < ch) tipOnce('sky_vanish');
 
             // Colisión al caer
             if (!p.falling && ambar.vy > 0 && prevY + 34 <= p.y + 8 && ambar.y + 34 >= p.y && ambar.x + 18 >= p.x && ambar.x - 18 <= p.x + p.w) {
@@ -1849,10 +1953,15 @@
                 ambar.vy = -610; ambar.sx = 1.18; ambar.sy = 0.84;
                 SFX.jump(false);
                 if (p.fragile && p.shake === 0) { p.shake = 0.01; SFX.crack(); }
+                if (p.vanish && p.vanishT === 0) { p.vanishT = 0.01; SFX.crack(); }
               }
             }
 
             // Recolección de objeto sobre plataforma
+            if (p.item === 'leaf' && Math.hypot(p.x + p.w / 2 - ambar.x, p.y - 18 - ambar.y) < 34) {
+              skyGlideTimer = 2.6; p.item = null; SFX.golden(); tipOnce('sky_leaf');
+              addBurst(p.x + p.w / 2, p.y - 18, '#A8D5BA', 9); addFloat(p.x + p.w / 2, p.y - 24, '¡A volar!', '#4D805A');
+            }
             if (p.item && Math.hypot(p.x + p.w / 2 - ambar.x, p.y - 18 - ambar.y) < 34) {
               const isGoldItem = p.item === 'gold' || skyGoldModeTimer > 0;
               const pts = Math.round((isGoldItem ? 180 : 50) * diff.mult * phaseMult * (skyGoldModeTimer > 0 ? 3 : 1));
@@ -1891,8 +2000,8 @@
             skyHazardTimer -= dt;
             if (skyHazardTimer <= 0) {
               const hTypes = ['stone', 'acorn', 'darkcloud'];
-              const hType = hTypes[Math.floor(Math.random() * 3)];
-              const hx = 28 + Math.random() * Math.max(20, cw - 56);
+              const hType = hTypes[Math.floor(gRand() * 3)];
+              const hx = 28 + gRand() * Math.max(20, cw - 56);
               const baseVy = hType === 'stone' ? 280 : (hType === 'acorn' ? 245 : 205);
               skyHazards.push({
                 x: hx, y: -26,
@@ -1908,10 +2017,11 @@
           if (gScore >= flyFrom) {
             skyFlyTimer -= dt;
             if (skyFlyTimer <= 0) {
-              const fromLeft = Math.random() < 0.5;
-              const speed = (130 + Math.random() * 60) * (1 + late * 0.15) * (state.difficulty === 'hard' ? 1.15 : 1);
-              skyHazards.push({ x: fromLeft ? -20 : cw + 20, y: ch * (0.12 + Math.random() * 0.3), vy: 0, vx: fromLeft ? speed : -speed, type: 'flybee', r: 13, warnTimer: 0.8 });
-              skyFlyTimer = (state.difficulty === 'hard' ? 4.2 : 6.5) / (1 + late * 0.3) + Math.random() * 2;
+              const fromLeft = gRand() < 0.5;
+              const speed = (130 + gRand() * 60) * (1 + late * 0.15) * (state.difficulty === 'hard' ? 1.15 : 1);
+              tipOnce('sky_flybee');
+              skyHazards.push({ x: fromLeft ? -20 : cw + 20, y: ch * (0.12 + gRand() * 0.3), vy: 0, vx: fromLeft ? speed : -speed, type: 'flybee', r: 13, warnTimer: 0.8 });
+              skyFlyTimer = (state.difficulty === 'hard' ? 4.2 : 6.5) / (1 + late * 0.3) + gRand() * 2;
             }
           }
           for (let i = skyHazards.length - 1; i >= 0; i--) {
@@ -1919,7 +2029,7 @@
             if (ob.warnTimer > 0) { ob.warnTimer -= dt; continue; }
             ob.y += ob.vy * dt;
             if (ob.vx) { ob.x += ob.vx * dt; ob.t = (ob.t || 0) + dt; }
-            if (Math.hypot(ob.x - ambar.x, ob.y - ambar.y) < ob.r + 22) {
+            if (skyGlideTimer <= 0 && Math.hypot(ob.x - ambar.x, ob.y - ambar.y) < ob.r + 22) {
               if (skyGoldModeTimer > 0) {
                 gScore += 250; SFX.golden();
                 addBurst(ob.x, ob.y, '#FFCA3A', 10); addFloat(ob.x, ob.y - 12, '+250 ★', '#C98A1C');
@@ -1943,24 +2053,36 @@
           ambar.x += (ambar.targetX - ambar.x) * Math.min(1, dt * 16);
           ambar.tilt = Math.max(-0.18, Math.min(0.18, ((ambar.x - prevX) / Math.max(dt, 0.001)) * 0.0004));
 
+          // Lluvia dorada: evento corto sin peligros donde caen muchos tréboles dorados
+          if (rainGoldActive > 0) rainGoldActive = Math.max(0, rainGoldActive - dt);
+          else {
+            rainGoldTimer -= dt;
+            if (rainGoldTimer <= 0) {
+              rainGoldActive = 6; rainGoldTimer = 35 + gRand() * 20;
+              showBigMilestone('¡LLUVIA DORADA!', false); tipOnce('rain_gold');
+            }
+          }
+
           gSpawnTimer -= dt;
           if (gSpawnTimer <= 0) {
-            const x = 32 + Math.random() * (cw - 64);
-            const r = Math.random();
+            const x = 32 + gRand() * (cw - 64);
+            const r = gRand();
             let type = 'water', vy = 165, rotSpeed = 0, sway = 0, rad = 16;
             const rainMode = state.difficulty === 'hard'
               ? { base: 0.28, cap: 0.52, stoneAt: 0, logAt: 0, help: 0.6 }
               : (state.difficulty === 'normal' ? { base: 0.22, cap: 0.46, stoneAt: 400, logAt: 150, help: 0.85 } : { base: 0.16, cap: 0.38, stoneAt: 700, logAt: 300, help: 1.2 });
             const hazardChance = Math.min(0.62, Math.min(rainMode.cap, rainMode.base + gElapsed * 0.003) + late * 0.06);
-            if (r < hazardChance) {
-              const hr = Math.random();
+            if (rainGoldActive > 0) {
+              type = gRand() < 0.5 ? 'golden' : 'clover4'; vy = type === 'golden' ? 220 : 175; rad = type === 'golden' ? 17 : 16;
+            } else if (r < hazardChance) {
+              const hr = gRand();
               if (gScore >= rainMode.stoneAt && hr < 0.34) { type = 'stone'; vy = 250; rad = 16; }
-              else if (gScore >= rainMode.logAt && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (Math.random() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
+              else if (gScore >= rainMode.logAt && hr < 0.68) { type = 'log'; vy = 185; rotSpeed = (gRand() < 0.5 ? 1 : -1) * 1.9; rad = 18; }
               else { type = 'darkcloud'; vy = 155; sway = 26; rad = 20; }
               // En Reto los peligros zigzaguean desde la Tarde
-              if (state.difficulty === 'hard' && gPhase >= 1 && sway === 0 && Math.random() < 0.4) sway = 30;
+              if (state.difficulty === 'hard' && gPhase >= 1 && sway === 0 && gRand() < 0.4) sway = 30;
             } else {
-              const br = Math.random();
+              const br = gRand();
               // Ayudas (imán, escudo, vida): más en Suave, menos en Reto
               const hM = 0.045 * rainMode.help, hS = hM + 0.04 * rainMode.help, hH = hS + 0.035 * rainMode.help;
               if (br < hM) { type = 'magnet'; vy = 160; rad = 15; }
@@ -1969,21 +2091,37 @@
               else if (br < hH + 0.1) { type = 'golden'; vy = 220; rad = 17; }
               else if (br < hH + 0.5) { type = 'clover4'; vy = 175; rad = 16; }
               else { type = 'water'; vy = 160; rad = 15; }
-              if (gPhase >= 1 && Math.random() < 0.42) sway = 36;
+              if (gPhase >= 1 && gRand() < 0.42) sway = 36;
             }
-            gItems.push({ x, baseX: x, y: -26, vy: vy * speedMult, type, r: rad, rot: 0, rotSpeed, sway, t: Math.random() * 6 });
-            gSpawnTimer = Math.max(0.24 / (1 + late * 0.3), (0.76 - gElapsed * 0.0045 - gPhase * 0.08) * diff.spawn);
+            gItems.push({ x, baseX: x, y: -26, vy: vy * speedMult, type, r: rad, rot: 0, rotSpeed, sway, t: gRand() * 6 });
+            gSpawnTimer = Math.max(0.24 / (1 + late * 0.3), (0.76 - gElapsed * 0.0045 - gPhase * 0.08) * diff.spawn) * (rainGoldActive > 0 ? 0.45 : 1);
           }
 
           for (let i = gItems.length - 1; i >= 0; i--) {
             const it = gItems[i];
-            it.t += dt; it.y += it.vy * dt; it.rot += (it.rotSpeed || 0) * dt;
+            it.t += dt; it.rot += (it.rotSpeed || 0) * dt;
+            if (it.type === 'pebble') {
+              it.vy += 900 * dt; it.y += it.vy * dt; it.x += it.vx * dt;
+              if (it.y > ch - 52) { it.y = ch - 52; it.vy = -Math.abs(it.vy) * 0.45; }
+              if (it.x < -20 || it.x > cw + 20 || it.t > 2.4) { gItems.splice(i, 1); continue; }
+            } else it.y += it.vy * dt;
+            // Normal y Reto: la piedra se parte en dos trozos al tocar el suelo
+            if (it.type === 'stone' && state.difficulty !== 'easy' && it.y >= ch - 58 && Math.abs(it.x - ambar.x) > 40) {
+              tipOnce('rain_pebble');
+              const sp = 110 + gRand() * 60;
+              gItems.push({ x: it.x, y: ch - 58, vx: -sp, vy: -300, type: 'pebble', r: 9, t: 0 }, { x: it.x, y: ch - 58, vx: sp, vy: -300, type: 'pebble', r: 9, t: 0 });
+              addBurst(it.x, ch - 58, '#A8A39D', 6);
+              gItems.splice(i, 1); continue;
+            }
             if (it.sway > 0) it.x = Math.max(24, Math.min(cw - 24, it.baseX + Math.sin(it.t * 3) * it.sway));
 
             const isGood = it.type === 'water' || it.type === 'clover4' || it.type === 'golden' || it.type === 'heart' || it.type === 'magnet' || it.type === 'shield';
-            if (isGood && gMagnetTimer > 0 && it.y > ch * 0.25) {
-              it.x += (ambar.x - it.x) * Math.min(1, dt * 6.5);
-              it.y += (ambar.y - it.y) * Math.min(1, dt * 4.5);
+            // Imán: solo atrae lo que aún está sobre Ámbar; lo que ya pasó de largo sigue cayendo y desaparece
+            if (isGood && gMagnetTimer > 0 && it.y > ch * 0.25 && !it.magnetMissed) {
+              if (it.y < ambar.y - 6) {
+                it.x += (ambar.x - it.x) * Math.min(1, dt * 9);
+                it.y += (ambar.y - 6 - it.y) * Math.min(1, dt * 7);
+              } else it.magnetMissed = true;
             }
 
             if (Math.hypot(it.x - ambar.x, it.y - (ambar.y - 6)) < it.r + 28) {
@@ -1994,7 +2132,10 @@
                 else if (it.type === 'heart') { gLives = Math.min(3, gLives + 1); SFX.golden(); addFloat(it.x, it.y - 10, '+1 Vida', '#D4627E'); }
                 else {
                   const raw = it.type === 'golden' ? 160 : (it.type === 'clover4' ? 50 : 20);
-                  const pts = Math.round(raw * diff.mult * phaseMult);
+                  const mult = rainStreakMult(gCombo);
+                  if (mult > rainLastMult) { addFloat(ambar.x, ambar.y - 56, `¡Racha x${mult}!`, '#C98A1C'); SFX.golden(); tipOnce('rain_streak'); }
+                  rainLastMult = mult;
+                  const pts = Math.round(raw * diff.mult * phaseMult * mult);
                   gScore += pts; gCloversEarned += it.type === 'golden' ? 6 : (it.type === 'clover4' ? 2 : 1);
                   it.type === 'water' ? SFX.waterPlop() : (it.type === 'golden' ? SFX.golden() : SFX.clover(gCombo));
                   addBurst(it.x, it.y, it.type === 'water' ? '#B7DAF2' : (it.type === 'golden' ? '#FFCA3A' : '#A8D5BA'), 6);
@@ -2007,7 +2148,7 @@
                   gHasShield = false; ambar.invuln = 1.0; SFX.bounce();
                   addBurst(it.x, it.y, '#B7DAF2', 8); addFloat(it.x, it.y - 10, '¡Escudo!', '#4C7EA6');
                 } else {
-                  gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
+                  gCombo = 0; rainLastMult = 1; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
                   ambar.mood = 'surprised'; ambar.moodTimer = 0.55; SFX.hazardHit();
                   addBurst(it.x, it.y, '#8C8580', 8); addFloat(it.x, it.y - 10, '-1 Vida', '#A84848');
                   if (gLives <= 0) { gItems.splice(i, 1); finishGame('rain', gScore, gCloversEarned, gPhase); return; }
@@ -2016,18 +2157,23 @@
               gItems.splice(i, 1);
               continue;
             }
-            if (it.y > ch + 40) gItems.splice(i, 1);
+            if (it.y > ch + 40) {
+              // Dejar caer un trébol corta la racha
+              if ((it.type === 'clover4' || it.type === 'golden') && gCombo > 0) { gCombo = 0; rainLastMult = 1; addFloat(it.x, ch - 70, 'Racha perdida', '#A84848'); }
+              gItems.splice(i, 1);
+            }
           }
 
           // Rayos: aviso de columna y luego descarga (Normal desde la Noche, Reto desde la Tarde)
           const boltPhase = state.difficulty === 'hard' ? 1 : (state.difficulty === 'normal' ? 2 : 99);
-          if (gPhase >= boltPhase) {
+          if (gPhase >= boltPhase && rainGoldActive <= 0) {
             rainBoltTimer -= dt;
             if (rainBoltTimer <= 0) {
-              const nearPlayer = Math.random() < 0.5;
-              const bx = nearPlayer ? Math.max(30, Math.min(cw - 30, ambar.x + (Math.random() - 0.5) * 60)) : 30 + Math.random() * (cw - 60);
+              const nearPlayer = gRand() < 0.5;
+              const bx = nearPlayer ? Math.max(30, Math.min(cw - 30, ambar.x + (gRand() - 0.5) * 60)) : 30 + gRand() * (cw - 60);
+              tipOnce('rain_bolt');
               rainBolts.push({ x: bx, warn: state.difficulty === 'hard' ? 0.85 : 1.05, strike: 0.25, hit: false });
-              rainBoltTimer = (state.difficulty === 'hard' ? 3.2 : 4.6) / (1 + late * 0.3) + Math.random() * 1.5;
+              rainBoltTimer = (state.difficulty === 'hard' ? 3.2 : 4.6) / (1 + late * 0.3) + gRand() * 1.5;
             }
           }
           for (let i = rainBolts.length - 1; i >= 0; i--) {
@@ -2038,7 +2184,7 @@
               b.hit = true;
               if (gHasShield) { gHasShield = false; ambar.invuln = 1.0; addFloat(ambar.x, ambar.y - 40, '¡Escudo!', '#4C7EA6'); }
               else {
-                gCombo = 0; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
+                gCombo = 0; rainLastMult = 1; gLives--; ambar.invuln = 1.0; gShake = 9; haptic(45);
                 ambar.mood = 'surprised'; ambar.moodTimer = 0.55;
                 addFloat(ambar.x, ambar.y - 40, '-1 Vida', '#A84848');
                 if (gLives <= 0) { rainBolts.length = 0; finishGame('rain', gScore, gCloversEarned, gPhase); return; }
@@ -2152,14 +2298,42 @@
             gCtx.save();
             const sx = p.shake > 0 ? (Math.random() - 0.5) * 6 : 0;
             gCtx.translate(p.x + sx, p.y);
-            gCtx.fillStyle = p.mat === 'cloud' ? '#FFFFFF' : (p.mat === 'glass' ? '#D6ECFA' : '#C79B71');
-            gCtx.strokeStyle = p.fragile ? '#B55B5B' : INK;
+            gCtx.fillStyle = p.vanish ? '#EDE3FA' : (p.mat === 'cloud' ? '#FFFFFF' : (p.mat === 'glass' ? '#D6ECFA' : '#C79B71'));
+            gCtx.strokeStyle = p.vanish ? '#8E6CC0' : (p.fragile ? '#B55B5B' : INK);
+            if (p.vanish) { gCtx.setLineDash([5, 4]); gCtx.globalAlpha = p.vanishT > 0 ? Math.max(0, 1 - p.vanishT / 0.35) : 1; }
             gCtx.lineWidth = 2.5;
             gCtx.beginPath(); gCtx.roundRect(0, 0, p.w, p.h, 7); gCtx.fill(); gCtx.stroke();
             if (p.hasSpring) {
               gCtx.fillStyle = '#FFCA3A'; gCtx.beginPath(); gCtx.roundRect(p.w / 2 - 12, -10, 24, 10, 4); gCtx.fill(); gCtx.stroke();
             }
-            if (p.item) drawClover4(gCtx, p.w / 2, -18, 13, p.item === 'gold' || skyGoldModeTimer > 0);
+            gCtx.setLineDash([]);
+            if (p.item === 'leaf') drawGlideLeaf(gCtx, p.w / 2, -18, 1);
+            else if (p.item) drawClover4(gCtx, p.w / 2, -18, 13, p.item === 'gold' || skyGoldModeTimer > 0);
+            gCtx.restore();
+          }
+          // Línea de récord de altura
+          if (state.skyBestClimb > 0) {
+            const ly = skyStartY + skyScroll - state.skyBestClimb;
+            if (ly > 40 && ly < ch - 10) {
+              gCtx.save(); gCtx.strokeStyle = '#C98A1C'; gCtx.lineWidth = 2; gCtx.setLineDash([10, 7]);
+              gCtx.beginPath(); gCtx.moveTo(0, ly); gCtx.lineTo(cw, ly); gCtx.stroke(); gCtx.setLineDash([]);
+              gCtx.fillStyle = '#C98A1C'; gCtx.font = '700 12px Fredoka, sans-serif'; gCtx.textAlign = 'right';
+              gCtx.fillText('Tu récord', cw - 10, ly - 6); gCtx.restore();
+            }
+          }
+          // Viento: flechas de aviso y rayas de aire
+          if (skyWind) {
+            gCtx.save(); gCtx.strokeStyle = 'rgba(110,150,190,0.55)'; gCtx.lineWidth = 2.4; gCtx.lineCap = 'round';
+            if (skyWind.warn > 0) {
+              gCtx.fillStyle = '#4C7EA6'; gCtx.font = '700 20px Fredoka, sans-serif'; gCtx.textAlign = 'center';
+              if (Math.floor(skyWind.warn * 8) % 2 === 0) gCtx.fillText(skyWind.dir > 0 ? 'Viento →→' : '←← Viento', cw / 2, ch * 0.3);
+            } else {
+              for (let k = 0; k < 9; k++) {
+                const yy = (k * 97 + 40) % ch, off = ((gElapsed * 380 * skyWind.dir) + k * 131) % (cw + 120);
+                const xx = skyWind.dir > 0 ? off - 60 : cw - off + 60;
+                gCtx.beginPath(); gCtx.moveTo(xx, yy); gCtx.lineTo(xx - 46 * skyWind.dir, yy); gCtx.stroke();
+              }
+            }
             gCtx.restore();
           }
           for (let i = 0; i < skyHazards.length; i++) {
@@ -2219,9 +2393,23 @@
             else if (it.type === 'mushroom') drawMushroom(gCtx, it.x, it.y, 16);
             else if (it.type === 'bee') drawBee(gCtx, it.x, it.y, gElapsed);
             else if (it.type === 'roller') drawRollerLog(gCtx, it.x, it.y, it.r, it.rot);
+            else if (it.type === 'pebble') drawStoneDoodle(gCtx, it.x, it.y, 9);
           }
         }
 
+        // Lluvia: brillo de lluvia dorada y píldora de racha
+        if (activeGame === 'rain') {
+          if (rainGoldActive > 0) { gCtx.fillStyle = `rgba(255,202,58,${0.10 + 0.06 * Math.sin(gElapsed * 6)})`; gCtx.fillRect(0, 0, cw, ch); }
+          const m = rainStreakMult(gCombo);
+          if (gCombo >= 3) {
+            const label = m > 1 ? `Racha ${gCombo} • x${m}` : `Racha ${gCombo}`;
+            gCtx.save(); gCtx.font = '700 13px Fredoka, sans-serif'; gCtx.textAlign = 'center';
+            const w = gCtx.measureText(label).width + 22, px = cw / 2, py = 128;
+            gCtx.fillStyle = m > 1 ? '#FFF3C4' : '#FFFFFF'; gCtx.strokeStyle = INK; gCtx.lineWidth = 2;
+            gCtx.beginPath(); gCtx.roundRect(px - w / 2, py - 13, w, 24, 12); gCtx.fill(); gCtx.stroke();
+            gCtx.fillStyle = INK; gCtx.fillText(label, px, py + 4); gCtx.restore();
+          }
+        }
         // Rayos de Lluvia: columna punteada de aviso y luego el rayo
         if (activeGame === 'rain') {
           for (let i = 0; i < rainBolts.length; i++) {
@@ -2263,6 +2451,7 @@
           drawAmbar(gCtx, ambar.x, drawY, 0.92, state.equippedColor, state.equippedAcc, {
             mood: ambar.mood, blink: blinkTimer > 3.6 && blinkTimer < 3.75, squashX: ambar.sx, squashY: ambar.sy, tilt: ambar.tilt
           });
+          if (activeGame === 'sky' && skyGlideTimer > 0) drawGlideLeaf(gCtx, ambar.x, drawY - 58 + Math.sin(gElapsed * 9) * 3, 2.1, Math.sin(gElapsed * 6) * 0.15);
         }
 
         for (let i = 0; i < gParticles.length; i++) {
@@ -2368,6 +2557,18 @@
         star: `<svg viewBox="0 0 48 48" class="w-9 h-9"><polygon points="24,8 29,19 41,20 32,28 34,40 24,34 14,40 16,28 7,20 19,19" fill="#FFCA3A" stroke="#4A3B32" stroke-width="2.6" stroke-linejoin="round"/></svg>`
       };
       const DOODLE_KEYS = Object.keys(MEMORY_DOODLES);
+      // Cartas especiales (sin pareja): comodín y nube
+      const SPECIAL_DOODLES = {
+        joker: `<svg viewBox="0 0 48 48" class="w-9 h-9"><polygon points="24,6 28.5,18 41,18 31,26 35,39 24,31 13,39 17,26 7,18 19.5,18" fill="#FFF3C4" stroke="#C98A1C" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="23" r="4.5" fill="#F7C6D4" stroke="#4A3B32" stroke-width="2"/><path d="M9 9 l3 3 M39 9 l-3 3 M9 40 l3 -3 M39 40 l-3 -3" stroke="#C98A1C" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+        nube: `<svg viewBox="0 0 48 48" class="w-9 h-9"><path d="M13 31 H35 A8 8 0 0 0 35 16 A10 10 0 0 0 16 15 A8 8 0 0 0 13 31 Z" fill="#6B6460" stroke="#4A3B32" stroke-width="2.6"/><path d="M15 36 q4 -3 8 0 t8 0" fill="none" stroke="#8FB8DE" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="23" r="1.6" fill="#FFF"/><circle cx="28" cy="23" r="1.6" fill="#FFF"/></svg>`
+      };
+      const isSpecialCard = id => id === 'joker' || id === 'nube';
+      const memSpecialsFor = lvl => {
+        const d = state.difficulty, out = [];
+        if (lvl >= (d === 'hard' ? 4 : (d === 'normal' ? 3 : 2))) out.push('joker');
+        if (lvl >= (d === 'hard' ? 2 : (d === 'normal' ? 3 : 4))) out.push('nube');
+        return out;
+      };
       const CARD_BACK_SVG = `<svg viewBox="0 0 36 36" class="w-7 h-7 opacity-80"><circle cx="13" cy="13" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="23" cy="13" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="13" cy="23" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="23" cy="23" r="5.5" fill="#A8D5BA" stroke="#4A3B32" stroke-width="2.2"/><circle cx="18" cy="18" r="4" fill="#A8D5BA"/></svg>`;
 
       let memInterval = null, memFirst = null, memLock = false, memPreviewing = false, memSessionToken = 0;
@@ -2388,11 +2589,12 @@
       }
 
       function isValidMemoryDeck(cards) {
-        if (!Array.isArray(cards) || cards.length < 12 || cards.length % 2 !== 0) return false;
+        if (!Array.isArray(cards) || cards.filter(c => c && !isSpecialCard(c.doodleId)).length < 12) return false;
         const counts = Object.create(null);
         for (let i = 0; i < cards.length; i++) {
           const c = cards[i];
-          if (!c || !MEMORY_DOODLES[c.doodleId]) return false;
+          if (!c || (!MEMORY_DOODLES[c.doodleId] && !isSpecialCard(c.doodleId))) return false;
+          if (isSpecialCard(c.doodleId)) continue;
           if (!c.matched) counts[c.doodleId] = (counts[c.doodleId] || 0) + 1;
         }
         return Object.values(counts).every(v => v % 2 === 0);
@@ -2470,23 +2672,24 @@
         memBreezeTimer = memBreezeInterval(memLevel);
 
         let deck;
-        if (restoredCards && restoredCards.length === pairs * 2) {
+        if (restoredCards && restoredCards.filter(c => !isSpecialCard(c.doodleId)).length === pairs * 2) {
           deck = restoredCards;
-          memMatches = restoredCards.filter(c => c.matched).length / 2;
+          memMatches = restoredCards.filter(c => c.matched && !isSpecialCard(c.doodleId)).length / 2;
         } else {
-          const chosen = [...DOODLE_KEYS].sort(() => Math.random() - 0.5).slice(0, pairs);
-          deck = [...chosen, ...chosen].sort(() => Math.random() - 0.5).map(id => ({ doodleId: id, matched: false }));
+          const chosen = [...DOODLE_KEYS].sort(() => gRand() - 0.5).slice(0, pairs);
+          deck = [...chosen, ...chosen, ...memSpecialsFor(memLevel)].sort(() => gRand() - 0.5).map(id => ({ doodleId: id, matched: false }));
           memMatches = 0;
         }
 
         const grid = $('memoryGrid');
-        grid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+        grid.style.gridTemplateColumns = `repeat(${deck.length > 20 ? 5 : 4}, minmax(0, 1fr))`;
+        deck.forEach(it => { if (it.doodleId === 'joker') tipOnce('mem_joker'); if (it.doodleId === 'nube') tipOnce('mem_nube'); });
         const frag = document.createDocumentFragment();
         deck.forEach(item => {
           const card = document.createElement('div');
           card.className = `mem-card aspect-square ${item.matched ? 'matched' : ''}`;
           card.dataset.doodleId = item.doodleId;
-          card.innerHTML = `<div class="mem-card-inner"><div class="mem-face mem-front">${CARD_BACK_SVG}</div><div class="mem-face mem-back">${MEMORY_DOODLES[item.doodleId]}</div></div>`;
+          card.innerHTML = `<div class="mem-card-inner"><div class="mem-face mem-front">${CARD_BACK_SVG}</div><div class="mem-face mem-back">${MEMORY_DOODLES[item.doodleId] || SPECIAL_DOODLES[item.doodleId]}</div></div>`;
           frag.appendChild(card);
         });
         grid.innerHTML = '';
@@ -2510,8 +2713,8 @@
         }
       }
 
-      function triggerMemoryWindSwap(tok) {
-        if (tok !== memSessionToken || memFirst || memLock || memPreviewing) return;
+      function triggerMemoryWindSwap(tok, force = false) {
+        if (tok !== memSessionToken || (!force && memFirst) || memLock || memPreviewing) return;
         const grid = $('memoryGrid');
         const closed = Array.from(grid.children).filter(c => !c.classList.contains('flipped') && !c.classList.contains('matched'));
         if (closed.length < 4) return;
@@ -2538,12 +2741,58 @@
       }
 
       // Delegación de eventos en el tablero de Memoria Pastel
+      function useMemorySpecial(card, tok) {
+        const grid = $('memoryGrid');
+        memLock = true;
+        if (card.dataset.doodleId === 'joker') {
+          // Comodín: completa la pareja de la carta abierta, o un par al azar
+          const open = Array.from(grid.children).filter(c => !c.classList.contains('matched') && !isSpecialCard(c.dataset.doodleId));
+          let a = memFirst, b = null;
+          if (a) b = open.find(c => c !== a && c.dataset.doodleId === a.dataset.doodleId);
+          else { a = open[Math.floor(Math.random() * open.length)]; b = a && open.find(c => c !== a && c.dataset.doodleId === a.dataset.doodleId); }
+          $('memComboBanner').textContent = '¡Comodín! Te regala un par';
+          SFX.golden();
+          addMemTimeout(() => {
+            if (tok !== memSessionToken) return;
+            card.classList.add('matched');
+            if (a && b) {
+              a.classList.add('flipped', 'matched'); b.classList.add('flipped', 'matched');
+              memMatches++;
+              const pts = Math.round(50 * DIFFICULTIES[state.difficulty].mult);
+              memScore += pts; $('memScore').textContent = memScore.toLocaleString('es-CL');
+            }
+            memFirst = null; memLock = false;
+            checkMemoryLevelDone(tok);
+            saveActiveRun();
+          }, 450);
+        } else {
+          // Nube: cambia dos cartas de lugar
+          $('memComboBanner').textContent = '¡Carta nube! Dos cartas cambiaron de lugar';
+          addMemTimeout(() => {
+            if (tok !== memSessionToken) return;
+            card.classList.add('matched');
+            memLock = false;
+            triggerMemoryWindSwap(tok, true);
+            saveActiveRun();
+          }, 450);
+        }
+      }
+
+      function checkMemoryLevelDone(tok) {
+        if (memMatches !== memTotalPairs) return;
+        const bonus = memTimeLeft * 12;
+        memScore += bonus; memLevel++; memTimeLeft += memLevelTimeBonus(memLevel);
+        showBigMilestone(`¡NIVEL ${memLevel}! (+${bonus})`, true);
+        addMemTimeout(() => { if (activeGame === 'memory' && tok === memSessionToken) setupMemoryLevel(null, tok); }, 620);
+      }
+
       $('memoryGrid').addEventListener('click', (e) => {
         const card = e.target.closest('.mem-card');
         if (!card || memLock || memPreviewing || card.classList.contains('flipped') || card.classList.contains('matched')) return;
         const tok = memSessionToken;
         SFX.flip();
         card.classList.add('flipped');
+        if (isSpecialCard(card.dataset.doodleId)) { useMemorySpecial(card, tok); return; }
         if (!memFirst) { memFirst = card; return; }
 
         const diff = DIFFICULTIES[state.difficulty];
@@ -2553,7 +2802,9 @@
           const pts = Math.round((50 + (memCombo - 1) * 20) * diff.mult * phaseMult);
           memScore += pts;
           $('memScore').textContent = memScore.toLocaleString('es-CL');
-          $('memComboBanner').textContent = memCombo > 1 ? `¡Racha x${memCombo}! (+${pts})` : `¡Par encontrado! (+${pts})`;
+          const streakSec = memCombo >= 3 ? (state.difficulty === 'hard' ? 1 : 2) : 0;
+          if (streakSec) { memTimeLeft += streakSec; $('memTimer').textContent = memTimeLeft; tipOnce('mem_streak'); }
+          $('memComboBanner').textContent = memCombo > 1 ? `¡Racha x${memCombo}! (+${pts})${streakSec ? ` +${streakSec}s` : ''}` : `¡Par encontrado! (+${pts})`;
           memFirst.classList.add('matched'); card.classList.add('matched');
           memFirst = null;
           SFX.match(memCombo);
@@ -2562,12 +2813,7 @@
             showBigMilestone(`¡${MILESTONES[memMilestoneIdx].toLocaleString('es-CL')} PTS!`, true);
             memMilestoneIdx++;
           }
-          if (memMatches === memTotalPairs) {
-            const bonus = memTimeLeft * 12;
-            memScore += bonus; memLevel++; memTimeLeft += memLevelTimeBonus(memLevel);
-            showBigMilestone(`¡NIVEL ${memLevel}! (+${bonus})`, true);
-            addMemTimeout(() => { if (activeGame === 'memory' && tok === memSessionToken) setupMemoryLevel(null, tok); }, 620);
-          }
+          checkMemoryLevelDone(tok);
           saveActiveRun();
         } else {
           memCombo = 0; memLock = true;
@@ -2631,6 +2877,18 @@
         memSessionToken++;
         clearMemoryTimers();
 
+        if (gameId === 'sky' && skyMaxClimb > state.skyBestClimb) state.skyBestClimb = Math.round(skyMaxClimb);
+        let dailyNote = '';
+        if (gDaily) {
+          const c = challengeToday();
+          if (state.challenge.day !== c.day) state.challenge = { day: c.day, best: 0, plays: 0 };
+          const first = state.challenge.plays === 0;
+          state.challenge.plays++;
+          const better = finalScore > state.challenge.best;
+          if (better) state.challenge.best = finalScore;
+          if (first) { state.clovers += CHALLENGE_BONUS; state.totalCloversEarned += CHALLENGE_BONUS; }
+          dailyNote = `🌟 Desafío del día • ${better ? '¡Nuevo mejor de hoy!' : `Tu mejor hoy: ${state.challenge.best.toLocaleString('es-CL')}`}${first ? ` • +${CHALLENGE_BONUS} 🍀` : ''}`;
+        }
         const diff = DIFFICULTIES[state.difficulty];
         const totalClovers = Math.max(5, Math.round(rawClovers * diff.mult));
         const isNewRecord = finalScore > state.bestScores[gameId] && finalScore > 0;
@@ -2667,7 +2925,7 @@
         $('resMissionNote').textContent = missionsDoneNow.length === 1
           ? `✓ Misión lista: ${missionsDoneNow[0]}. Reclámala en el inicio.`
           : `✓ ${missionsDoneNow.length} misiones listas. Reclámalas en el inicio.`;
-        $('resFooterChallenge').textContent = `Modo ${diff.label} • ¿Superas mi éxito?`;
+        $('resFooterChallenge').textContent = dailyNote || `Modo ${diff.label} • ¿Superas mi éxito?`;
         $('newRecordStamp').classList.toggle('hidden', !isNewRecord);
         $('resultAmbarWrap').innerHTML = renderAmbarSVG(state.equippedColor, state.equippedAcc, { mood: rank.tier >= 2 ? 'happy' : 'dizzy' });
 
@@ -2680,6 +2938,7 @@
           secretQueue.push(...unlockedNow);
           setTimeout(showNextSecretModal, 420);
         }
+        endDailyChallenge();
       }
 
       function showNextSecretModal() {
@@ -2862,7 +3121,38 @@
         renderHubExtras();
       };
 
+      // ===== Desafío del día: juego y semilla fijos por fecha, modo Normal, récord propio =====
+      const CHALLENGE_NAMES = { sky: 'Salto al Cielo', rain: 'Lluvia de Tréboles', jump: 'Salto del Jardín', memory: 'Memoria Pastel' };
+      const CHALLENGE_BONUS = 40;
+      function challengeToday() {
+        const day = dayKey();
+        let h = 0; for (let i = 0; i < day.length; i++) h = (h * 31 + day.charCodeAt(i)) >>> 0;
+        return { day, game: ['sky', 'rain', 'jump', 'memory'][h % 4] };
+      }
+      function renderChallengeCard() {
+        const c = challengeToday();
+        if (state.challenge.day !== c.day) state.challenge = { day: c.day, best: 0, plays: 0 };
+        $('dcGame').textContent = CHALLENGE_NAMES[c.game];
+        $('dcBest').textContent = state.challenge.best.toLocaleString('es-CL');
+        $('dcBonus').textContent = state.challenge.plays === 0 ? `+${CHALLENGE_BONUS} 🍀 la primera vez.` : '';
+      }
+      function startDailyChallenge() {
+        const c = challengeToday();
+        clearActiveRun();
+        gDailyPrevDiff = state.difficulty; state.difficulty = 'normal';
+        gDaily = true; gRand = seededRand(`tomugo-${c.day}-${c.game}`);
+        c.game === 'memory' ? startMemoryGame() : startCanvasGame(c.game);
+        showToast(`🌟 Desafío del día: ${CHALLENGE_NAMES[c.game]} (Normal)`);
+      }
+      function endDailyChallenge() {
+        if (!gDaily) return;
+        gDaily = false; gRand = Math.random;
+        if (gDailyPrevDiff) { state.difficulty = gDailyPrevDiff; gDailyPrevDiff = null; }
+        saveState(); updateGlobalUI(); renderChallengeCard();
+      }
+
       function returnToPlayHub(discardSave = false) {
+        if (gDaily) { discardSave = true; endDailyChallenge(); }
         if (discardSave) clearActiveRun(); else saveActiveRun();
         activeGame = null; currentAmbientPhase = 0; memSessionToken++; clearMemoryTimers();
         setPaused(false);
@@ -2878,7 +3168,7 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
         $(`tab-${tab}`).classList.remove('hidden');
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-        if (tab === 'play') { checkResumeBanner(); renderHubAmbar(); }
+        if (tab === 'play') { checkResumeBanner(); renderHubAmbar(); renderChallengeCard(); }
         if (tab === 'garden') renderGarden();
         if (tab === 'wardrobe') renderWardrobeGrid();
         if (tab === 'keychains') renderKeychains();
@@ -2907,6 +3197,7 @@
         saved.gameId === 'memory' ? startMemoryGame(saved) : startCanvasGame(saved.gameId, saved);
       });
       $('resumeDiscardBtn').addEventListener('click', () => { SFX.click(); clearActiveRun(); });
+      $('dcPlayBtn').addEventListener('click', () => { SFX.click(); startDailyChallenge(); });
       $('exitCanvasGameBtn').addEventListener('click', () => { SFX.click(); returnToPlayHub(false); });
       $('exitMemoryBtn').addEventListener('click', () => { SFX.click(); returnToPlayHub(false); });
 
@@ -3051,6 +3342,10 @@
           state.garden.plots.push(pl && SEEDS[pl.seed] ? { seed: pl.seed, plantedAt: safeNum(pl.plantedAt) } : null);
         }
         GAME_IDS.forEach(k => { state.gamesByGame[k] = safeNum(p.gamesByGame && p.gamesByGame[k]); });
+        state.seenTips = Array.isArray(p.seenTips) ? p.seenTips.filter(x => typeof x === 'string') : [];
+        state.skyBestClimb = safeNum(p.skyBestClimb);
+        const ch0 = p.challenge || {};
+        state.challenge = { day: typeof ch0.day === 'string' ? ch0.day : '', best: safeNum(ch0.best), plays: safeNum(ch0.plays) };
       }
 
       function initExtras(hadSave) {
@@ -3534,6 +3829,7 @@
       updateGlobalUI();
       checkResumeBanner();
       renderHubAmbar();
+      renderChallengeCard();
       preloadAccImages();
       if (state.bgmOn) startBGM();
       setTimeout(checkDailyGift, 700);
