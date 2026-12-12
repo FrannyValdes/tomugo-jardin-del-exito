@@ -2116,9 +2116,12 @@
             if (it.sway > 0) it.x = Math.max(24, Math.min(cw - 24, it.baseX + Math.sin(it.t * 3) * it.sway));
 
             const isGood = it.type === 'water' || it.type === 'clover4' || it.type === 'golden' || it.type === 'heart' || it.type === 'magnet' || it.type === 'shield';
-            if (isGood && gMagnetTimer > 0 && it.y > ch * 0.25) {
-              it.x += (ambar.x - it.x) * Math.min(1, dt * 6.5);
-              it.y += (ambar.y - it.y) * Math.min(1, dt * 4.5);
+            // Imán: solo atrae lo que aún está sobre Ámbar; lo que ya pasó de largo sigue cayendo y desaparece
+            if (isGood && gMagnetTimer > 0 && it.y > ch * 0.25 && !it.magnetMissed) {
+              if (it.y < ambar.y - 6) {
+                it.x += (ambar.x - it.x) * Math.min(1, dt * 9);
+                it.y += (ambar.y - 6 - it.y) * Math.min(1, dt * 7);
+              } else it.magnetMissed = true;
             }
 
             if (Math.hypot(it.x - ambar.x, it.y - (ambar.y - 6)) < it.r + 28) {
